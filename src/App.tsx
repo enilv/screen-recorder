@@ -52,6 +52,18 @@ function App() {
     // Countdown state
     const [countdown, setCountdown] = useState<number | null>(null);
 
+    // Countdown duration setting (1-10 seconds)
+    const [countdownDuration, setCountdownDuration] = useState<number>(() => {
+        const saved = localStorage.getItem('recorder_countdown_duration');
+        const parsed = saved ? parseInt(saved, 10) : 3;
+        return (parsed >= 1 && parsed <= 10) ? parsed : 3;
+    });
+
+    // Save countdown duration to localStorage
+    useEffect(() => {
+        localStorage.setItem('recorder_countdown_duration', countdownDuration.toString());
+    }, [countdownDuration]);
+
     // History & Safety
     const [history, setHistory] = useState<RecordingSession[]>([]);
     const [showDiscardDialog, setShowDiscardDialog] = useState(false);
@@ -157,9 +169,9 @@ function App() {
     // Start countdown when preview is ready (but not yet recording)
     useEffect(() => {
         if (previewStream && !isRecording && countdown === null && !isPreparing) {
-            setCountdown(3);
+            setCountdown(countdownDuration);
         }
-    }, [previewStream, isRecording, isPreparing, countdown]);
+    }, [previewStream, isRecording, isPreparing, countdown, countdownDuration]);
 
     // Countdown effect - when it hits 0, begin actual recording
     useEffect(() => {
@@ -431,6 +443,22 @@ function App() {
                                                 </div>
                                             </>
                                         )}
+                                    </div>
+
+                                    {/* Countdown Duration Selector */}
+                                    <div className="relative flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 h-14">
+                                        <span className="text-xs text-slate-400 whitespace-nowrap">Countdown</span>
+                                        <select
+                                            value={countdownDuration}
+                                            onChange={(e) => setCountdownDuration(parseInt(e.target.value, 10))}
+                                            className="bg-transparent text-white text-sm font-medium focus:outline-none cursor-pointer appearance-none pr-2"
+                                        >
+                                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                                                <option key={n} value={n} className="bg-slate-800 text-white">
+                                                    {n}s
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                 </div>
 
