@@ -35,6 +35,7 @@ function App() {
     const [isPipEnabled, setIsPipEnabled] = useState(false);
     const [isMicDropdownOpen, setIsMicDropdownOpen] = useState(false);
     const [isQualityDropdownOpen, setIsQualityDropdownOpen] = useState(false);
+    const [isCountdownDropdownOpen, setIsCountdownDropdownOpen] = useState(false);
 
     // Initialize Quality from LocalStorage or default to 'high'
     const [recordingQuality, setRecordingQuality] = useState<'high' | 'medium' | 'low'>(() => {
@@ -445,20 +446,40 @@ function App() {
                                         )}
                                     </div>
 
-                                    {/* Countdown Duration Selector */}
-                                    <div className="relative flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 h-14">
-                                        <span className="text-xs text-slate-400 whitespace-nowrap">Countdown</span>
-                                        <select
-                                            value={countdownDuration}
-                                            onChange={(e) => setCountdownDuration(parseInt(e.target.value, 10))}
-                                            className="bg-transparent text-white text-sm font-medium focus:outline-none cursor-pointer appearance-none pr-2"
+                                    {/* Countdown Duration Selector (Custom Dropdown) */}
+                                    <div className="relative group/countdown h-full">
+                                        <button
+                                            onClick={() => setIsCountdownDropdownOpen(!isCountdownDropdownOpen)}
+                                            className="w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all hover:bg-white/10 cursor-pointer flex items-center justify-between min-w-0"
                                         >
-                                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                                                <option key={n} value={n} className="bg-slate-800 text-white">
-                                                    {n}s
-                                                </option>
-                                            ))}
-                                        </select>
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                <svg className="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                            </div>
+                                            <span className="truncate flex-1 text-left mr-2 text-sm font-medium">
+                                                {countdownDuration}초 카운트
+                                            </span>
+                                            <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isCountdownDropdownOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+
+                                        {/* Countdown Menu */}
+                                        {isCountdownDropdownOpen && (
+                                            <>
+                                                <div className="fixed inset-0 z-40" onClick={() => setIsCountdownDropdownOpen(false)}></div>
+                                                <div className="absolute top-full right-0 mt-2 w-full bg-slate-800 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden ring-1 ring-black/5 max-h-48 overflow-y-auto">
+                                                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                                                        <div
+                                                            key={n}
+                                                            onClick={() => { setCountdownDuration(n); setIsCountdownDropdownOpen(false); }}
+                                                            className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${countdownDuration === n ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
+                                                        >
+                                                            {n}초
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
 
