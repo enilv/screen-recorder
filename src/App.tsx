@@ -56,11 +56,17 @@ function App() {
     const [history, setHistory] = useState<RecordingSession[]>([]);
     const [showDiscardDialog, setShowDiscardDialog] = useState(false);
 
-    // Auto-play preview stream - re-assign when video element changes (countdown vs recording)
+    // Auto-play preview stream - only re-assign if srcObject changed or video element changed
     useEffect(() => {
         if (videoPreviewRef.current && previewStream) {
-            videoPreviewRef.current.srcObject = previewStream;
-            videoPreviewRef.current.play().catch(() => { }); // Ensure playback
+            // Only set srcObject if it's different (prevents flicker on countdown changes)
+            if (videoPreviewRef.current.srcObject !== previewStream) {
+                videoPreviewRef.current.srcObject = previewStream;
+            }
+            // Always try to play (handles paused state after element re-render)
+            if (videoPreviewRef.current.paused) {
+                videoPreviewRef.current.play().catch(() => { });
+            }
         }
     }, [previewStream, countdown, isRecording]);
 
@@ -459,11 +465,11 @@ function App() {
                                         className="w-full h-full object-contain"
                                     />
                                     {/* Countdown Overlay on Preview */}
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm">
-                                        <div className="w-32 h-32 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-600/40">
-                                            <span key={countdown} className="text-6xl font-bold text-white animate-countdown-pop">{countdown}</span>
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
+                                        <div className="w-28 h-28 rounded-full border-4 border-white/80 flex items-center justify-center backdrop-blur-sm bg-white/10">
+                                            <span key={countdown} className="text-5xl font-bold text-white animate-countdown-pop drop-shadow-lg">{countdown}</span>
                                         </div>
-                                        <p className="mt-6 text-white text-lg font-medium">Recording starts in...</p>
+                                        <p className="mt-5 text-white/90 text-base font-medium drop-shadow">Recording starts in...</p>
                                     </div>
                                 </div>
                                 <button
