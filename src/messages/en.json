@@ -1,0 +1,40 @@
+{
+    "Hero": {
+        "badge": "Pro",
+        "title": "Review Your Screen.<br /> Instantly.",
+        "subtitle": "No installation required. Capture your screen directly from the browser.",
+        "privacy_highlight": "100% Client-side privacy.",
+        "start_recording": "Start Recording",
+        "mac_shortcut": "⌘+^+S to Start",
+        "win_shortcut": "Ctrl+Alt+S to Start",
+        "privacy_notice": "Select your microphone and camera safely above"
+    },
+    "Usage": {
+        "step1_title": "Click \"Start Recording\"",
+        "step1_desc": "Select your Microphone and Camera if needed, then click start.",
+        "step2_badge": "Important",
+        "step2_title": "Select Window & Allow",
+        "step2_desc": "A system popup will appear. Select \"Entire Screen\" and check \"Share System Audio\".",
+        "step3_title": "Record & Download",
+        "step3_desc": "Capture your content, stop recording, and save the video instantly.",
+        "privacy_note": "Privacy Notice: All processing happens locally in your browser.<br />Video data is never sent to our servers."
+    },
+    "Features": {
+        "title": "Why Choose Private Recorder?",
+        "subtitle": "We built the simplest, fastest, and most secure screen recorder for the modern web.",
+        "secure_title": "100% Private & Secure",
+        "secure_desc": "Your recordings are processed locally in your browser. No video data is ever sent to our servers. Your privacy is guaranteed.",
+        "install_title": "No Installation Needed",
+        "install_desc": "Start recording instantly without downloading bulky software or extensions. Works perfectly on Chrome, Edge, and Safari.",
+        "quality_title": "High Definition Quality",
+        "quality_desc": "Capture crystal clear video up to 1080p Full HD. Adjust bitrates and resolution to suit your needs.",
+        "unlimited_title": "Unlimited Recording",
+        "unlimited_desc": "Record as long as you have disk space. No artificial time limits or watermarks on your videos."
+    },
+    "Donation": {
+        "title": "Enjoying this tool?",
+        "description": "Your support helps keep free tools alive.",
+        "button_coffee": "Buy me a coffee",
+        "button_kakaopay": "Donate with KakaoPay"
+    }
+}

@@ -1,0 +1,40 @@
+{
+    "Hero": {
+        "badge": "Pro",
+        "title": "屏幕录制。<br /> 即刻保存。",
+        "subtitle": "无需安装。直接从浏览器录制您的屏幕。",
+        "privacy_highlight": "100% 客户端隐私。",
+        "start_recording": "开始录制",
+        "mac_shortcut": "按 ⌘+^+S 开始",
+        "win_shortcut": "按 Ctrl+Alt+S 开始",
+        "privacy_notice": "请在上方安全地选择您的麦克风和摄像头"
+    },
+    "Usage": {
+        "step1_title": "点击“开始录制”",
+        "step1_desc": "如果需要，请选择麦克风和摄像头，然后点击开始。",
+        "step2_badge": "重要",
+        "step2_title": "选择窗口并允许",
+        "step2_desc": "系统弹出窗口中请选择“整个屏幕”并勾选“分享系统音频”。",
+        "step3_title": "录制并下载",
+        "step3_desc": "捕捉内容，停止录制，并立即保存视频。",
+        "privacy_note": "隐私声明：所有处理均在浏览器本地进行。<br />视频数据从未发送到我们的服务器。"
+    },
+    "Features": {
+        "title": "为什么选择 Private Recorder？",
+        "subtitle": "我们构建了现代网络上最简单、最快、最安全的屏幕录制工具。",
+        "secure_title": "100% 隐私安全",
+        "secure_desc": "您的录音在浏览器中本地处理。视频数据从未发送到我们的服务器。您的隐私得到保证。",
+        "install_title": "无需安装",
+        "install_desc": "无需下载庞大的软件或扩展程序即可立即开始录制。在 Chrome、Edge 和 Safari 上完美运行。",
+        "quality_title": "高清画质",
+        "quality_desc": "捕获高达 1080p 全高清的清晰视频。调整比特率和分辨率以满足您的需求。",
+        "unlimited_title": "无限录制",
+        "unlimited_desc": "只要磁盘空间允许，即可无限录制。视频无其他人为时间限制或水印。"
+    },
+    "Donation": {
+        "title": "喜欢这个工具吗？",
+        "description": "您的支持有助于保持免费工具的生存。",
+        "button_coffee": "请我喝杯咖啡",
+        "button_kakaopay": "用 KakaoPay 捐赠"
+    }
+}

@@ -1,0 +1,40 @@
+{
+    "Hero": {
+        "badge": "Pro",
+        "title": "画面録画。<br /> 今すぐ確認。",
+        "subtitle": "インストール不要。ブラウザから直接画面を録画します。",
+        "privacy_highlight": "100% クライアント側のプライバシー。",
+        "start_recording": "録画開始",
+        "mac_shortcut": "⌘+^+S で開始",
+        "win_shortcut": "Ctrl+Alt+S で開始",
+        "privacy_notice": "マイクとカメラを安全に選択してください"
+    },
+    "Usage": {
+        "step1_title": "「録画開始」をクリック",
+        "step1_desc": "必要に応じてマイクとカメラを選択し、開始してください。",
+        "step2_badge": "重要",
+        "step2_title": "ウィンドウ選択と許可",
+        "step2_desc": "システムポップアップで「画面全体」を選択し、「システムオーディオを共有」をチェックしてください。",
+        "step3_title": "録画とダウンロード",
+        "step3_desc": "コンテンツをキャプチャし、録画を停止して即座に保存します。",
+        "privacy_note": "プライバシー通知：すべての処理はブラウザ内でローカルに行われます。<br />動画データがサーバーに送信されることはありません。"
+    },
+    "Features": {
+        "title": "Private Recorderを選ぶ理由",
+        "subtitle": "現代のウェブのための最もシンプルで高速、かつ安全な画面録画ツールです。",
+        "secure_title": "100% プライバシー保護",
+        "secure_desc": "録画はブラウザ内でローカルに処理されます。動画データがサーバーに送信されることはありません。",
+        "install_title": "インストール不要",
+        "install_desc": "ソフトウェアや拡張機能をダウンロードせずに即座に開始できます。Chrome、Edge、Safariで動作します。",
+        "quality_title": "高解像度品質",
+        "quality_desc": "最大1080p Full HDで鮮明にキャプチャします。ビットレートと解像度を調整可能です。",
+        "unlimited_title": "無制限録画",
+        "unlimited_desc": "ディスク容量が許す限り無制限に録画できます。時間制限や透かしはありません。"
+    },
+    "Donation": {
+        "title": "役に立ちましたか？",
+        "description": "皆様のサポートが無料ツールの維持に役立ちます。",
+        "button_coffee": "コーヒーを一杯奢る",
+        "button_kakaopay": "カカオペイで寄付"
+    }
+}

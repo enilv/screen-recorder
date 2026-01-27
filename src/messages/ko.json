@@ -1,0 +1,40 @@
+{
+    "Hero": {
+        "badge": "Pro",
+        "title": "화면 녹화.<br /> 즉시 확인하세요.",
+        "subtitle": "설치가 필요 없습니다. 브라우저에서 직접 화면을 녹화하세요.",
+        "privacy_highlight": "100% 클라이언트 보안.",
+        "start_recording": "녹화 시작",
+        "mac_shortcut": "⌘+^+S로 시작",
+        "win_shortcut": "Ctrl+Alt+S로 시작",
+        "privacy_notice": "마이크와 카메라를 안전하게 선택하세요"
+    },
+    "Usage": {
+        "step1_title": "녹화 시작 클릭",
+        "step1_desc": "필요한 경우 마이크와 카메라를 선택한 후 시작하세요.",
+        "step2_badge": "중요",
+        "step2_title": "창 선택 및 허용",
+        "step2_desc": "시스템 팝업이 뜨면 \"전체 화면\"을 선택하고 \"시스템 오디오 공유\"를 체크하세요.",
+        "step3_title": "녹화 및 다운로드",
+        "step3_desc": "콘텐츠를 캡처하고, 녹화를 중지한 뒤 즉시 저장하세요.",
+        "privacy_note": "개인정보 안내: 모든 처리는 브라우저 내에서 로컬로 이루어집니다.<br />영상 데이터는 서버로 전송되지 않습니다."
+    },
+    "Features": {
+        "title": "왜 Private Recorder인가요?",
+        "subtitle": "가장 빠르고 안전한 모던 웹 화면 녹화 도구입니다.",
+        "secure_title": "100% 보안 및 프라이버시",
+        "secure_desc": "녹화는 브라우저에서 로컬로 처리됩니다. 서버로 전송되지 않아 개인정보가 안전합니다.",
+        "install_title": "설치 불필요",
+        "install_desc": "무거운 소프트웨어나 확장 프로그램 없이 즉시 시작하세요. 크롬, 엣지, 사파리에서 완벽하게 작동합니다.",
+        "quality_title": "고화질 HD 품질",
+        "quality_desc": "최대 1080p Full HD로 선명하게 캡처하세요. 비트레이트와 해상도를 조절할 수 있습니다.",
+        "unlimited_title": "무제한 녹화",
+        "unlimited_desc": "디스크 공간이 허용하는 한 무제한으로 녹화하세요. 시간 제한이나 워터마크가 없습니다."
+    },
+    "Donation": {
+        "title": "이 도구가 유용했나요?",
+        "description": "여러분의 후원은 무료 도구를 유지하는 데 큰 힘이 됩니다.",
+        "button_coffee": "커피 한 잔 후원하기",
+        "button_kakaopay": "카카오페이로 후원하기"
+    }
+}

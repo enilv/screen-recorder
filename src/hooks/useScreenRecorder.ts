@@ -4,7 +4,7 @@ import { CanvasProcessor } from '../utils/CanvasProcessor';
 export type RecordingQuality = 'high' | 'medium' | 'low';
 
 interface UseScreenRecorderReturn {
-    prepareRecording: (micId?: string, quality?: RecordingQuality) => Promise<void>;
+    prepareRecording: (micId?: string, quality?: RecordingQuality, bitrate?: number) => Promise<void>;
     beginRecording: () => void;
     stopRecording: () => void;
     pauseRecording: () => void;
@@ -17,6 +17,12 @@ interface UseScreenRecorderReturn {
     error: string | null;
     setError: (error: string | null) => void;
     previewStream: MediaStream | null;
+    fileExtension: string;
+    isFaceCamEnabled: boolean;
+    faceCamStream: MediaStream | null;
+    toggleFaceCam: () => Promise<void>;
+    isMicEnabled: boolean;
+    toggleMic: () => Promise<void>;
 }
 
 export const useScreenRecorder = (): UseScreenRecorderReturn => {
@@ -26,47 +32,215 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const [mediaBlobUrl, setMediaBlobUrl] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [previewStream, setPreviewStream] = useState<MediaStream | null>(null);
+    const [fileExtension, setFileExtension] = useState<string>('webm');
+
+    const [faceCamStream, setFaceCamStream] = useState<MediaStream | null>(null);
+    const [isFaceCamEnabled, setIsFaceCamEnabled] = useState(false);
+    const [isMicEnabled, setIsMicEnabled] = useState(false);
 
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const chunksRef = useRef<Blob[]>([]);
     const audioContextRef = useRef<AudioContext | null>(null);
-    const canvasProcessorRef = useRef<CanvasProcessor>(new CanvasProcessor());
+    const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+    const canvasProcessorRef = useRef<CanvasProcessor | null>(null);
 
     // Store streams for cleanup
     const displayStreamRef = useRef<MediaStream | null>(null);
     const processedStreamRef = useRef<MediaStream | null>(null);
     const micStreamRef = useRef<MediaStream | null>(null);
 
+    // Toggle Mic
+    const toggleMic = useCallback(async () => {
+        if (isMicEnabled) {
+            // Case 1: Mic works, just turn it off (Mute)
+            if (micStreamRef.current) {
+                micStreamRef.current.getAudioTracks().forEach(track => track.enabled = false);
+            }
+            setIsMicEnabled(false);
+        } else {
+            // Case 2: Want to turn on
+
+            // Sub-case A: We already have a stream, just unmute
+            if (micStreamRef.current && micStreamRef.current.active && micStreamRef.current.getAudioTracks().length > 0) {
+                micStreamRef.current.getAudioTracks().forEach(track => track.enabled = true);
+                setIsMicEnabled(true);
+                return;
+            }
+
+            // Sub-case B: No stream or lost stream, need to ask permission and setup
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+                micStreamRef.current = stream;
+
+                // If we are already recording/preparing, we need to inject this new stream into the AudioContext
+                if (audioContextRef.current && audioDestinationRef.current) {
+                    const ctx = audioContextRef.current;
+                    const dest = audioDestinationRef.current;
+
+                    const micSource = ctx.createMediaStreamSource(stream);
+                    const micGain = ctx.createGain();
+                    micGain.gain.value = 1.0;
+                    micSource.connect(micGain).connect(dest);
+                }
+
+                setIsMicEnabled(true);
+            } catch (err) {
+                console.error("Failed to enable Mic:", err);
+                setError("Could not access microphone. Please check permissions.");
+                setIsMicEnabled(false);
+            }
+        }
+    }, [isMicEnabled]);
+
+    // Toggle Face Cam
+    const toggleFaceCam = useCallback(async () => {
+        if (isFaceCamEnabled) {
+            // Turn Off
+            setIsFaceCamEnabled(false);
+            if (faceCamStream) {
+                faceCamStream.getTracks().forEach(track => track.stop());
+                setFaceCamStream(null);
+                if (canvasProcessorRef.current) {
+                    canvasProcessorRef.current.setWebcamStream(null);
+                }
+            }
+        } else {
+            // Turn On
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                setFaceCamStream(stream);
+                setIsFaceCamEnabled(true);
+                if (canvasProcessorRef.current) {
+                    canvasProcessorRef.current.setWebcamStream(stream);
+                }
+            } catch (err: any) {
+                console.error("Failed to enable Face Cam:", err);
+                setError("Could not access camera. Please check permissions.");
+                // Ensure state is off
+                setIsFaceCamEnabled(false);
+            }
+        }
+    }, [isFaceCamEnabled, faceCamStream]);
+
     // Phase 1: Prepare everything but don't start recording yet
-    const prepareRecording = useCallback(async (micId?: string, quality: RecordingQuality = 'high') => {
+    const prepareRecording = useCallback(async (micId?: string, quality: RecordingQuality = 'high', bitrate?: number) => {
         try {
             setError(null);
             setMediaBlobUrl(null);
             setIsPreparing(true);
+            // Default mic state based on selection
+            setIsMicEnabled(!!micId && micId !== 'none');
+
             chunksRef.current = [];
 
+            if (!canvasProcessorRef.current) {
+                canvasProcessorRef.current = new CanvasProcessor();
+            }
+
+            // Sync current face cam state to processor
+            if (isFaceCamEnabled && faceCamStream) {
+                canvasProcessorRef.current.setWebcamStream(faceCamStream);
+            }
+
             const qualitySettings = {
-                high: { width: 1920, height: 1080, bits: 5000000 },
-                medium: { width: 1280, height: 720, bits: 2500000 },
-                low: { width: 854, height: 480, bits: 1000000 }
+                high: { width: 3840, height: 2160, bits: 8000000 }, // Reduced to 8 Mbps for stability
+                medium: { width: 1920, height: 1080, bits: 5000000 },
+                low: { width: 1280, height: 720, bits: 2500000 }
             };
             const settings = qualitySettings[quality];
+            const finalBitrate = bitrate || settings.bits;
+
+            const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            console.log(`[ScreenRecorder] Browser detection: isSafari=${isSafari}`);
 
             // 1. Get Screen Stream
-            const displayStream = await navigator.mediaDevices.getDisplayMedia({
-                video: {
-                    displaySurface: "monitor",
-                    width: { ideal: settings.width },
-                    height: { ideal: settings.height },
-                    frameRate: { ideal: 30 }
-                },
-                audio: true
-            });
+            let displayStream: MediaStream;
+
+            if (isSafari) {
+                // Safari-Specific Strategy: "Native Resolution Match"
+                // Avoids 'resizeMode' and 'displaySurface' which cause failures or downscaling
+                // Requests high 'ideal' values to encourage max logical resolution (usually 1440p on Retina)
+                try {
+                    console.log("[ScreenRecorder] Applying Safari-optimized constraints");
+                    displayStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: {
+                            // Requesting 4K ideal prompts Safari to give the max available logical resolution
+                            // without forcing a crash or downscale behavior seen with strict constraints
+                            width: { ideal: 3840 },
+                            height: { ideal: 2160 },
+                            frameRate: { ideal: 60 }
+                        },
+                        audio: true
+                    });
+                } catch (err) {
+                    console.warn("Safari high-res constraints failed, falling back to basic:", err);
+                    // Absolute fallback for Safari
+                    displayStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: true
+                    });
+                }
+            } else {
+                // Chrome/Edge/Firefox Strategy: "Force 4K Crispness"
+                // Uses resizeMode: "none" to prevent browser downscaling optimization
+                try {
+                    console.log("[ScreenRecorder] Applying Chrome/Standard-optimized constraints");
+                    displayStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: {
+                            displaySurface: "monitor",
+                            width: { ideal: settings.width },
+                            height: { ideal: settings.height },
+                            frameRate: { ideal: 60 },
+                            resizeMode: "none" // Key for Chrome sharpness
+                        } as any,
+                        audio: true
+                    });
+                } catch (err) {
+                    console.warn("Chrome high-quality failed, retrying standard:", err);
+                    try {
+                        displayStream = await navigator.mediaDevices.getDisplayMedia({
+                            video: {
+                                displaySurface: "monitor",
+                                width: { ideal: settings.width },
+                                height: { ideal: settings.height },
+                                frameRate: { ideal: 60 }
+                            },
+                            audio: true
+                        });
+                    } catch (retryErr) {
+                        console.warn("Standard failed, fallback to minimal:", retryErr);
+                        displayStream = await navigator.mediaDevices.getDisplayMedia({
+                            video: true,
+                            audio: true
+                        });
+                    }
+                }
+            }
+
+            // Log actual stream settings for debugging
+            const videoTrack = displayStream.getVideoTracks()[0];
+            if (videoTrack) {
+                const trackSettings = videoTrack.getSettings();
+                console.log(`[ScreenRecorder] ${isSafari ? 'Safari' : 'Standard'} Stream Captured: ${trackSettings.width}x${trackSettings.height} @ ${trackSettings.frameRate}fps`);
+            }
+
             displayStreamRef.current = displayStream;
 
             // 2. Process through canvas for watermark (now async - waits for video to be ready)
             // Uses actual video dimensions to preserve aspect ratio
-            const processedStream = await canvasProcessorRef.current.startProcessing(displayStream);
+            const processedStream = await canvasProcessorRef.current!.startProcessing(displayStream);
+
+            // Re-apply webcam stream if it was lost during restart (though it shouldn't be)
+            if (isFaceCamEnabled && faceCamStream) {
+                canvasProcessorRef.current.setWebcamStream(faceCamStream);
+            }
+
             displayStream.getAudioTracks().forEach(track => {
                 processedStream.addTrack(track);
             });
@@ -96,6 +270,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                 const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
                 audioContextRef.current = audioCtx;
                 const destination = audioCtx.createMediaStreamDestination();
+                audioDestinationRef.current = destination;
 
                 if (processedStream.getAudioTracks().length > 0) {
                     const sysSource = audioCtx.createMediaStreamSource(processedStream);
@@ -124,32 +299,63 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             setPreviewStream(finalStream);
 
             // 6. Create MediaRecorder (but don't start!)
-            const mimeType = MediaRecorder.isTypeSupported('video/webm; codecs=vp9')
-                ? 'video/webm; codecs=vp9'
-                : 'video/webm';
+            let mimeType = 'video/webm';
+            // Prioritize MP4 as requested by user for Chrome verification
+            if (MediaRecorder.isTypeSupported('video/mp4')) {
+                mimeType = 'video/mp4';
+            } else if (MediaRecorder.isTypeSupported('video/webm; codecs=vp9')) {
+                mimeType = 'video/webm; codecs=vp9';
+            } else if (MediaRecorder.isTypeSupported('video/webm; codecs=vp8')) {
+                mimeType = 'video/webm; codecs=vp8';
+            }
+
+            console.log(`[ScreenRecorder] Initializing MediaRecorder with mimeType: ${mimeType} and bitrate: ${finalBitrate}`);
 
             const mediaRecorder = new MediaRecorder(finalStream, {
                 mimeType,
-                videoBitsPerSecond: settings.bits
+                videoBitsPerSecond: finalBitrate
             });
             mediaRecorderRef.current = mediaRecorder;
 
             mediaRecorder.ondataavailable = (event) => {
                 if (event.data.size > 0) {
+                    console.log(`[ScreenRecorder] chunk available: ${event.data.size} bytes`);
                     chunksRef.current.push(event.data);
+                } else {
+                    console.warn("[ScreenRecorder] empty chunk received");
                 }
             };
 
             mediaRecorder.onstop = () => {
-                const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+                // Determine extension based on mimeType
+                const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                setFileExtension(ext);
+
+                const blob = new Blob(chunksRef.current, { type: mimeType });
                 const url = URL.createObjectURL(blob);
                 setMediaBlobUrl(url);
+
+                // Store extension in a ref or state if needed, but for now we can just use mimeType to derive it in the UI?
+                // Actually, the UI hardcodes .webm in the download link.
+                // We should probably expose the mimeType or extension in the hook return.
+
                 setIsRecording(false);
                 setIsPaused(false);
                 setIsPreparing(false);
                 setPreviewStream(null);
 
-                canvasProcessorRef.current.stopProcessing();
+                if (canvasProcessorRef.current) {
+                    canvasProcessorRef.current.stopProcessing();
+                }
+
+                if (faceCamStream) {
+                    faceCamStream.getTracks().forEach(track => track.stop());
+                    setFaceCamStream(null);
+                    setIsFaceCamEnabled(false);
+                }
+
+                // Mic state reset
+                setIsMicEnabled(false);
 
                 if (audioContextRef.current) {
                     audioContextRef.current.close();
@@ -178,7 +384,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                 setError(err.message || 'Failed to start recording. Please try again.');
             }
         }
-    }, []);
+    }, [isFaceCamEnabled, faceCamStream]);
 
     // Phase 2: Actually start recording
     const beginRecording = useCallback(() => {
@@ -213,10 +419,20 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
             mediaRecorderRef.current.stop();
         }
-        canvasProcessorRef.current.stopProcessing();
+        if (canvasProcessorRef.current) {
+            canvasProcessorRef.current.stopProcessing();
+        }
         displayStreamRef.current?.getTracks().forEach(track => track.stop());
         processedStreamRef.current?.getTracks().forEach(track => track.stop());
         micStreamRef.current?.getTracks().forEach(track => track.stop());
+
+        // Reset Face Cam
+        if (faceCamStream) {
+            faceCamStream.getTracks().forEach(track => track.stop());
+        }
+        setFaceCamStream(null);
+        setIsFaceCamEnabled(false);
+        setIsMicEnabled(false);
 
         setMediaBlobUrl(null);
         setError(null);
@@ -224,7 +440,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
         setIsRecording(false);
         setIsPaused(false);
         setIsPreparing(false);
-    }, []);
+    }, [faceCamStream]);
 
     return {
         prepareRecording,
@@ -239,6 +455,13 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
         mediaBlobUrl,
         error,
         setError,
-        previewStream
+        previewStream,
+        fileExtension,
+        // Face Cam exports
+        isFaceCamEnabled,
+        faceCamStream,
+        toggleFaceCam,
+        isMicEnabled,
+        toggleMic
     };
 };

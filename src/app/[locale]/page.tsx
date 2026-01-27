@@ -1,10 +1,15 @@
+'use client';
+
 import { useRef, useEffect, useState } from 'react';
 import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, MicOff, Video, VideoOff, ChevronDown, Trash2, AlertTriangle, X, Settings, HelpCircle } from 'lucide-react';
-import { useScreenRecorder } from './hooks/useScreenRecorder';
-import SEOContent from './components/SEOContent';
-import FaceCam from './components/FaceCam';
-import PermissionHelpModal from './components/PermissionHelpModal';
-import FeaturesSection from './components/FeaturesSection';
+import { useScreenRecorder } from '../../hooks/useScreenRecorder';
+import { AudioVisualizer } from '../../components/AudioVisualizer';
+import SEOContent from '../../components/SEOContent';
+import FaceCam from '../../components/FaceCam';
+import PermissionHelpModal from '../../components/PermissionHelpModal';
+import FeaturesSection from '../../components/FeaturesSection';
+import { DonationBanner } from '../../components/DonationBanner';
+import { useTranslations } from 'next-intl';
 
 interface RecordingSession {
     id: string;
@@ -12,7 +17,9 @@ interface RecordingSession {
     date: Date;
 }
 
-function App() {
+export default function Page() {
+    const t = useTranslations('Hero');
+    const tUsage = useTranslations('Usage');
     const {
         prepareRecording,
         beginRecording,
@@ -26,27 +33,55 @@ function App() {
         mediaBlobUrl,
         error,
         setError,
-        previewStream
+        previewStream,
+        fileExtension,
+        isFaceCamEnabled,
+        faceCamStream,
+        toggleFaceCam,
+        isMicEnabled,
+        toggleMic
     } = useScreenRecorder();
 
     const videoPreviewRef = useRef<HTMLVideoElement>(null);
     const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
     const [selectedMic, setSelectedMic] = useState<string>(''); // '' = Default, 'none' = No Mic
-    const [isPipEnabled, setIsPipEnabled] = useState(false);
+    // const [isPipEnabled, setIsPipEnabled] = useState(false); // Managed by hook now
     const [isMicDropdownOpen, setIsMicDropdownOpen] = useState(false);
     const [isQualityDropdownOpen, setIsQualityDropdownOpen] = useState(false);
+    const [isBitrateDropdownOpen, setIsBitrateDropdownOpen] = useState(false);
     const [isCountdownDropdownOpen, setIsCountdownDropdownOpen] = useState(false);
+    const [isMac, setIsMac] = useState(false);
 
     // Initialize Quality from LocalStorage or default to 'high'
-    const [recordingQuality, setRecordingQuality] = useState<'high' | 'medium' | 'low'>(() => {
-        const saved = localStorage.getItem('recorder_quality');
-        return (saved === 'medium' || saved === 'low') ? saved : 'high';
-    });
+    // We need to be careful with localStorage access during SSR
+    const [recordingQuality, setRecordingQuality] = useState<'high' | 'medium' | 'low'>('high');
+    const [customBitrate, setCustomBitrate] = useState<number | null>(null);
 
-    // Save Quality to LocalStorage
     useEffect(() => {
-        localStorage.setItem('recorder_quality', recordingQuality);
-    }, [recordingQuality]);
+        setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
+
+        const saved = localStorage.getItem('recorder_quality');
+        if (saved === 'medium' || saved === 'low') {
+            setRecordingQuality(saved);
+        }
+
+        const savedBitrate = localStorage.getItem('recorder_bitrate');
+        if (savedBitrate) {
+            setCustomBitrate(parseInt(savedBitrate, 10));
+        }
+    }, []);
+
+    // Save Quality & Bitrate to LocalStorage
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('recorder_quality', recordingQuality);
+            if (customBitrate) {
+                localStorage.setItem('recorder_bitrate', customBitrate.toString());
+            } else {
+                localStorage.removeItem('recorder_bitrate');
+            }
+        }
+    }, [recordingQuality, customBitrate]);
 
     const [showPermissionHelp, setShowPermissionHelp] = useState(false);
 
@@ -54,15 +89,21 @@ function App() {
     const [countdown, setCountdown] = useState<number | null>(null);
 
     // Countdown duration setting (1-10 seconds)
-    const [countdownDuration, setCountdownDuration] = useState<number>(() => {
+    const [countdownDuration, setCountdownDuration] = useState<number>(3);
+
+    useEffect(() => {
         const saved = localStorage.getItem('recorder_countdown_duration');
-        const parsed = saved ? parseInt(saved, 10) : 3;
-        return (parsed >= 1 && parsed <= 10) ? parsed : 3;
-    });
+        if (saved) {
+            const parsed = parseInt(saved, 10);
+            if (parsed >= 1 && parsed <= 10) setCountdownDuration(parsed);
+        }
+    }, []);
 
     // Save countdown duration to localStorage
     useEffect(() => {
-        localStorage.setItem('recorder_countdown_duration', countdownDuration.toString());
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('recorder_countdown_duration', countdownDuration.toString());
+        }
     }, [countdownDuration]);
 
     // History & Safety
@@ -164,7 +205,7 @@ function App() {
 
     const handleStartRecording = () => {
         // Just prepare - this gets the stream and shows preview
-        prepareRecording(selectedMic === 'none' ? undefined : selectedMic, recordingQuality);
+        prepareRecording(selectedMic === 'none' ? undefined : selectedMic, recordingQuality, customBitrate || undefined);
     };
 
     // Start countdown when preview is ready (but not yet recording)
@@ -225,11 +266,12 @@ function App() {
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore if typing in an input
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
+            // No navigation check here, relying on isMac state if needed or just re-checking
 
-            const isMacOS = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+            const isMacEnv = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
 
             // Check for modifier combination
-            const hasCorrectModifiers = isMacOS
+            const hasCorrectModifiers = isMacEnv
                 ? (e.metaKey && e.ctrlKey) // Mac: Cmd + Ctrl
                 : (e.ctrlKey && e.altKey);  // Windows: Ctrl + Alt
 
@@ -295,15 +337,20 @@ function App() {
                         <Monitor className="w-8 h-8 text-indigo-400 mr-2" />
                         <span className="text-xl font-bold tracking-tight flex items-center">
                             Private Screen Recorder
-                            <span className="ml-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold tracking-widest uppercase shadow-sm pointer-events-none select-none align-middle box-border border-0 ring-1 ring-white/20">Pro</span>
+                            <span className="ml-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold tracking-widest uppercase shadow-sm pointer-events-none select-none align-middle box-border border-0 ring-1 ring-white/20">
+                                {t('badge')}
+                            </span>
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-6xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400 mb-6 tracking-tight">
-                        Review Your Screen.<br /> Instantly.
+                    <h1 className="text-4xl md:text-6xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400 mb-6 tracking-tight"
+                        dangerouslySetInnerHTML={{ __html: t.raw('title') }}
+                    >
                     </h1>
                     <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-                        No installation required. Capture your screen directly from the browser.
-                        <span className="text-indigo-400 font-medium"> 100% Client-side privacy.</span>
+                        {t('subtitle')}
+                        <span className="text-indigo-400 font-medium ml-1">
+                            {t('privacy_highlight')}
+                        </span>
                     </p>
                 </header>
 
@@ -337,7 +384,7 @@ function App() {
                             <div className="py-12 md:py-20 text-center animate-fade-in flex flex-col items-center">
 
                                 {/* Controls */}
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 w-full max-w-2xl mx-auto">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10 w-full max-w-4xl mx-auto">
                                     {/* Mic Select (Custom Dropdown) */}
                                     <div className="relative group/mic h-full">
                                         <button
@@ -403,13 +450,13 @@ function App() {
 
                                     {/* Camera Toggle */}
                                     <button
-                                        onClick={() => setIsPipEnabled(!isPipEnabled)}
-                                        className={`relative w-full h-14 flex items-center justify-between pl-10 pr-4 rounded-xl border transition-all font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${isPipEnabled ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+                                        onClick={() => toggleFaceCam()}
+                                        className={`relative w-full h-14 flex items-center justify-between pl-10 pr-4 rounded-xl border transition-all font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${isFaceCamEnabled ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
                                     >
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            {isPipEnabled ? <Video className="w-5 h-5 shrink-0" /> : <VideoOff className="w-5 h-5 shrink-0" />}
+                                            {isFaceCamEnabled ? <Video className="w-5 h-5 shrink-0" /> : <VideoOff className="w-5 h-5 shrink-0" />}
                                         </div>
-                                        <span className="truncate">{isPipEnabled ? 'Face Cam On' : 'Face Cam Off'}</span>
+                                        <span className="truncate">{isFaceCamEnabled ? 'Face Cam On' : 'Face Cam Off'}</span>
                                     </button>
 
                                     {/* Quality Select (Custom Dropdown) */}
@@ -439,6 +486,48 @@ function App() {
                                                             className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${recordingQuality === q ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
                                                         >
                                                             {getQualityLabel(q as any)}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+
+                                    {/* Bitrate Select (Custom Dropdown) */}
+                                    <div className="relative group/bitrate h-full">
+                                        <button
+                                            onClick={() => setIsBitrateDropdownOpen(!isBitrateDropdownOpen)}
+                                            className="w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all hover:bg-white/10 cursor-pointer flex items-center justify-between min-w-0"
+                                        >
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                <svg className="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                                </svg>
+                                            </div>
+                                            <span className="truncate flex-1 text-left mr-2 text-sm font-medium">
+                                                {customBitrate ? `${customBitrate / 1000000} Mbps` : 'Auto Bitrate'}
+                                            </span>
+                                            <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isBitrateDropdownOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+
+                                        {/* Bitrate Menu */}
+                                        {isBitrateDropdownOpen && (
+                                            <>
+                                                <div className="fixed inset-0 z-40" onClick={() => setIsBitrateDropdownOpen(false)}></div>
+                                                <div className="absolute top-full right-0 mt-2 w-full bg-slate-800 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden ring-1 ring-black/5 max-h-60 overflow-y-auto">
+                                                    {[
+                                                        { label: 'Auto (Recommended)', value: null },
+                                                        { label: '15 Mbps (High)', value: 15000000 },
+                                                        { label: '10 Mbps (Good)', value: 10000000 },
+                                                        { label: '5 Mbps (Standard)', value: 5000000 },
+                                                        { label: '2.5 Mbps (Low)', value: 2500000 }
+                                                    ].map((option) => (
+                                                        <div
+                                                            key={option.label}
+                                                            onClick={() => { setCustomBitrate(option.value); setIsBitrateDropdownOpen(false); }}
+                                                            className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${customBitrate === option.value ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
+                                                        >
+                                                            {option.label}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -491,12 +580,12 @@ function App() {
                                 >
                                     <span className="absolute inset-0 w-full h-full -mt-1 rounded-full opacity-40 bg-gradient-to-g from-indigo-500 via-indigo-600 to-indigo-700 animate-pulse"></span>
                                     <Play className="w-6 h-6 mr-2 fill-current" />
-                                    Start Recording
+                                    {t('start_recording')}
                                 </button>
                                 <div className="mt-6 text-sm text-slate-500 flex flex-col items-center gap-1">
-                                    <span>Select your microphone and camera safely above</span>
+                                    <span>{t('privacy_notice')}</span>
                                     <span className="text-xs text-slate-600 font-mono bg-white/5 px-2 py-0.5 rounded border border-white/5">
-                                        {navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? '⌘+^+S' : 'Ctrl+Alt+S'} to Start
+                                        {isMac ? t('mac_shortcut') : t('win_shortcut')}
                                     </span>
                                 </div>
                             </div>
@@ -533,7 +622,30 @@ function App() {
                         {/* Recording State */}
                         {isRecording && (
                             <div className="flex flex-col items-center animate-fade-in py-8">
-                                <div className="relative w-full aspect-video bg-black/50 rounded-2xl overflow-hidden mb-8 border border-white/10 shadow-inner">
+
+                                {/* Active Controls (Above Preview) */}
+                                <div className="flex items-center gap-4 mb-6 bg-white/5 p-2 rounded-2xl border border-white/10 backdrop-blur-sm">
+                                    <button
+                                        onClick={toggleMic}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${isMicEnabled ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-white/5 text-slate-400 hover:text-white border border-white/5'}`}
+                                    >
+                                        {isMicEnabled ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+                                        {isMicEnabled ? 'Mic On' : 'Mic Off'}
+                                    </button>
+
+                                    <div className="w-px h-6 bg-white/10"></div>
+
+                                    <button
+                                        onClick={() => toggleFaceCam()}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${isFaceCamEnabled ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-white/5 text-slate-400 hover:text-white border border-white/5'}`}
+                                    >
+                                        {isFaceCamEnabled ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
+                                        {isFaceCamEnabled ? 'Cam On' : 'Cam Off'}
+                                    </button>
+                                </div>
+
+                                {/* Video Preview */}
+                                <div className="relative w-full aspect-video bg-black/50 rounded-2xl overflow-hidden mb-6 border border-white/10 shadow-inner">
                                     <video
                                         ref={videoPreviewRef}
                                         autoPlay
@@ -545,6 +657,11 @@ function App() {
                                         <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse"></div>
                                         <span className="text-xs font-mono font-medium text-white">REC</span>
                                     </div>
+                                </div>
+
+                                {/* Audio Visualizer (Below Preview) */}
+                                <div className="w-full max-w-2xl mx-auto mb-8 relative z-20 px-4">
+                                    <AudioVisualizer stream={previewStream} isRecording={isRecording || isPreparing} />
                                 </div>
 
                                 <div className="flex items-center gap-4">
@@ -564,10 +681,10 @@ function App() {
                                         <Square className="w-6 h-6 fill-white group-hover:scale-110 transition-transform" />
                                     </button>
                                 </div>
-                                <p className="mt-4 text-slate-400 text-sm font-mono flex items-center gap-2">
+                                <div className="mt-4 text-slate-400 text-sm font-mono flex items-center gap-2">
                                     <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
                                     {isPaused ? "Recording Paused" : "Recording in progress..."}
-                                </p>
+                                </div>
                             </div>
                         )}
 
@@ -585,7 +702,7 @@ function App() {
                                 <div className="flex flex-wrap gap-4 justify-center">
                                     <a
                                         href={mediaBlobUrl}
-                                        download={`screen-recording-${new Date().toISOString()}.webm`}
+                                        download={`screen-recording-${new Date().toISOString()}.${fileExtension}`}
                                         className="flex items-center px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-indigo-50 transition-colors shadow-lg shadow-white/10"
                                     >
                                         <Download className="w-5 h-5 mr-2" />
@@ -599,6 +716,7 @@ function App() {
                                         Record New
                                     </button>
                                 </div>
+                                <DonationBanner />
                             </div>
                         )}
 
@@ -632,7 +750,7 @@ function App() {
                                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <a
                                                     href={session.url}
-                                                    download={`recording-${session.id}.webm`}
+                                                    download={`recording-${session.id}.${fileExtension}`}
                                                     className="p-2 bg-indigo-600 rounded-full text-white shadow-lg hover:bg-indigo-500 transform scale-90 hover:scale-100 transition-all"
                                                 >
                                                     <Download className="w-5 h-5" />
@@ -671,27 +789,24 @@ function App() {
                     <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 text-center animate-fade-in" style={{ animationDelay: '0.1s' }}>
                         <div className="bg-white/5 p-6 rounded-2xl border border-white/5">
                             <div className="w-10 h-10 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4 font-bold text-lg">1</div>
-                            <h3 className="font-bold text-white mb-2">Click "Start Recording"</h3>
-                            <p className="text-sm text-slate-400">Select your Microphone and Camera if needed, then click start.</p>
+                            <h3 className="font-bold text-white mb-2">{tUsage('step1_title')}</h3>
+                            <p className="text-sm text-slate-400">{tUsage('step1_desc')}</p>
                         </div>
                         <div className="bg-white/5 p-6 rounded-2xl border border-white/5 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 p-1 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase tracking-wider rounded-bl-lg border-l border-b border-yellow-500/20">Important</div>
+                            <div className="absolute top-0 right-0 p-1 bg-yellow-500/10 text-yellow-500 text-[10px] font-bold uppercase tracking-wider rounded-bl-lg border-l border-b border-yellow-500/20">{tUsage('step2_badge')}</div>
                             <div className="w-10 h-10 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4 font-bold text-lg">2</div>
-                            <h3 className="font-bold text-white mb-2">Select Window & Allow</h3>
-                            <p className="text-sm text-slate-400">A system popup will appear. Select <strong>"Entire Screen"</strong> and check <strong>"Share System Audio"</strong>.</p>
+                            <h3 className="font-bold text-white mb-2">{tUsage('step2_title')}</h3>
+                            <p className="text-sm text-slate-400" dangerouslySetInnerHTML={{ __html: tUsage.raw('step2_desc') }}></p>
                         </div>
                         <div className="bg-white/5 p-6 rounded-2xl border border-white/5">
                             <div className="w-10 h-10 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4 font-bold text-lg">3</div>
-                            <h3 className="font-bold text-white mb-2">Record & Download</h3>
-                            <p className="text-sm text-slate-400">Capture your content, stop recording, and save the video instantly.</p>
+                            <h3 className="font-bold text-white mb-2">{tUsage('step3_title')}</h3>
+                            <p className="text-sm text-slate-400">{tUsage('step3_desc')}</p>
                         </div>
                     </div>
 
                     <div className="mt-12 text-center">
-                        <p className="text-slate-500 text-sm">
-                            Privacy Notice: All processing happens locally in your browser.
-                            <br />Video data is never sent to our servers.
-                        </p>
+                        <p className="text-slate-500 text-sm" dangerouslySetInnerHTML={{ __html: tUsage.raw('privacy_note') }}></p>
                     </div>
 
                     {/* SEO Content & FAQ */}
@@ -704,7 +819,7 @@ function App() {
             <FeaturesSection />
 
             {/* PiP FaceCam */}
-            {isPipEnabled && <FaceCam onClose={() => setIsPipEnabled(false)} onError={(msg) => setError(msg)} />}
+            {isFaceCamEnabled && <FaceCam stream={faceCamStream} onClose={() => toggleFaceCam()} onError={(msg) => setError(msg)} />}
 
             {/* Confirmation Modal */}
             {showDiscardDialog && (
@@ -742,5 +857,3 @@ function App() {
         </div>
     );
 }
-
-export default App;

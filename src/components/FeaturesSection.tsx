@@ -1,26 +1,29 @@
 import { Shield, Zap, Monitor, Cpu } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const FeaturesSection = () => {
+    const t = useTranslations('Features');
+
     const features = [
         {
             icon: <Shield className="w-8 h-8 text-indigo-400" />,
-            title: "100% Private & Secure",
-            description: "Your recordings are processed locally in your browser. No video data is ever sent to our servers. Your privacy is guaranteed."
+            title: t('secure_title'),
+            description: t('secure_desc')
         },
         {
             icon: <Zap className="w-8 h-8 text-yellow-400" />,
-            title: "No Installation Needed",
-            description: "Start recording instantly without downloading bulky software or extensions. Works perfectly on Chrome, Edge, and Safari."
+            title: t('install_title'),
+            description: t('install_desc')
         },
         {
             icon: <Monitor className="w-8 h-8 text-purple-400" />,
-            title: "High Definition Quality",
-            description: "Capture crystal clear video up to 1080p Full HD. Adjust bitrates and resolution to suit your needs."
+            title: t('quality_title'),
+            description: t('quality_desc')
         },
         {
             icon: <Cpu className="w-8 h-8 text-emerald-400" />,
-            title: "Unlimited Recording",
-            description: "Record as long as you have disk space. No artificial time limits or watermarks on your videos."
+            title: t('unlimited_title'),
+            description: t('unlimited_desc')
         }
     ];
 
@@ -29,10 +32,10 @@ const FeaturesSection = () => {
             <div className="container mx-auto px-4">
                 <div className="text-center mb-16">
                     <h2 className="text-3xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 mb-4">
-                        Why Choose Private Recorder?
+                        {t('title')}
                     </h2>
                     <p className="text-slate-400 text-lg max-w-2xl mx-auto">
-                        We built the simplest, fastest, and most secure screen recorder for the modern web.
+                        {t('subtitle')}
                     </p>
                 </div>
 
