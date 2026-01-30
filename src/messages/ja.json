@@ -7,7 +7,8 @@
         "start_recording": "録画開始",
         "mac_shortcut": "⌘+^+S で開始",
         "win_shortcut": "Ctrl+Alt+S で開始",
-        "privacy_notice": "マイクとカメラを安全に選択してください"
+        "privacy_notice": "上でマイクとカメラを安全に選択してください",
+        "safari_warning": "Safariブラウザは高画質録画をサポートしていません。最良の結果を得るにはChromeまたはEdgeを使用してください。"
     },
     "Usage": {
         "step1_title": "「録画開始」をクリック",

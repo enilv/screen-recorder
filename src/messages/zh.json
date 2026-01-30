@@ -7,7 +7,8 @@
         "start_recording": "开始录制",
         "mac_shortcut": "按 ⌘+^+S 开始",
         "win_shortcut": "按 Ctrl+Alt+S 开始",
-        "privacy_notice": "请在上方安全地选择您的麦克风和摄像头"
+        "privacy_notice": "在上方安全地选择您的麦克风和摄像头",
+        "safari_warning": "Safari 浏览器不支持高质量屏幕录制。请使用 Chrome 或 Edge 以获得最佳效果。"
     },
     "Usage": {
         "step1_title": "点击“开始录制”",

@@ -51,6 +51,7 @@ export default function Page() {
     const [isBitrateDropdownOpen, setIsBitrateDropdownOpen] = useState(false);
     const [isCountdownDropdownOpen, setIsCountdownDropdownOpen] = useState(false);
     const [isMac, setIsMac] = useState(false);
+    const [isSafari, setIsSafari] = useState(false);
 
     // Initialize Quality from LocalStorage or default to 'high'
     // We need to be careful with localStorage access during SSR
@@ -59,6 +60,7 @@ export default function Page() {
 
     useEffect(() => {
         setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
+        setIsSafari(/^((?!chrome|android).)*safari/i.test(navigator.userAgent));
 
         const saved = localStorage.getItem('recorder_quality');
         if (saved === 'medium' || saved === 'low') {
@@ -572,6 +574,19 @@ export default function Page() {
                                     </div>
                                 </div>
 
+                                {/* Safari Warning */}
+                                {isSafari && (
+                                    <div className="w-full max-w-4xl mx-auto mb-8 bg-orange-500/10 border border-orange-500/20 rounded-xl p-4 flex items-start gap-4 animate-fade-in text-left">
+                                        <AlertTriangle className="w-6 h-6 text-orange-400 shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="font-bold text-orange-200">Browser Compatibility Notice</p>
+                                            <p className="text-sm text-orange-200/80 mt-1 leading-relaxed">
+                                                {t('safari_warning')}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="h-px w-32 bg-white/10 mx-auto mb-10"></div>
 
                                 <button
@@ -822,38 +837,40 @@ export default function Page() {
             {isFaceCamEnabled && <FaceCam stream={faceCamStream} onClose={() => toggleFaceCam()} onError={(msg) => setError(msg)} />}
 
             {/* Confirmation Modal */}
-            {showDiscardDialog && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDiscardDialog(false)}></div>
-                    <div className="bg-slate-800 border border-white/10 rounded-2xl p-6 max-w-sm w-full relative z-10 shadow-2xl animate-fade-in">
-                        <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                            <AlertTriangle className="text-yellow-500 w-6 h-6" />
-                            Start New Recording?
-                        </h3>
-                        <p className="text-slate-300 text-sm mb-6 leading-relaxed">
-                            Make sure you have downloaded the current recording. <br />
-                            Starting a new one will move the current video to the history list, but <span className="text-yellow-500">unsaved videos may be lost</span> if memory runs out.
-                        </p>
-                        <div className="flex gap-3 justify-end">
-                            <button
-                                onClick={() => setShowDiscardDialog(false)}
-                                className="px-4 py-2 text-slate-300 hover:bg-white/5 rounded-lg transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={confirmRecordNew}
-                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition-colors shadow-lg shadow-indigo-500/20"
-                            >
-                                Yes, Start New
-                            </button>
+            {
+                showDiscardDialog && (
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDiscardDialog(false)}></div>
+                        <div className="bg-slate-800 border border-white/10 rounded-2xl p-6 max-w-sm w-full relative z-10 shadow-2xl animate-fade-in">
+                            <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                                <AlertTriangle className="text-yellow-500 w-6 h-6" />
+                                Start New Recording?
+                            </h3>
+                            <p className="text-slate-300 text-sm mb-6 leading-relaxed">
+                                Make sure you have downloaded the current recording. <br />
+                                Starting a new one will move the current video to the history list, but <span className="text-yellow-500">unsaved videos may be lost</span> if memory runs out.
+                            </p>
+                            <div className="flex gap-3 justify-end">
+                                <button
+                                    onClick={() => setShowDiscardDialog(false)}
+                                    className="px-4 py-2 text-slate-300 hover:bg-white/5 rounded-lg transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={confirmRecordNew}
+                                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition-colors shadow-lg shadow-indigo-500/20"
+                                >
+                                    Yes, Start New
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Permission Help Modal */}
             {showPermissionHelp && <PermissionHelpModal onClose={() => setShowPermissionHelp(false)} />}
-        </div>
+        </div >
     );
 }
