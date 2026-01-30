@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import { getMessages, setRequestLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import React from 'react';
@@ -11,17 +11,17 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
     const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Metadata' });
 
-    // Default metadata - should be localized in a real app
     return {
-        title: 'Private Screen Recorder - Free Online Tool',
-        description: 'Record your screen directly from the browser. No installation, private, and free.',
+        title: t('title'),
+        description: t('description'),
         alternates: {
-            canonical: `https://1daytools.com/${locale === 'en' ? '' : locale + '/'}private-screen-recorder`,
+            canonical: `https://1daytools.com/${locale === 'en' ? '' : locale + '/'}web-screen-recorder`,
         },
-        openGraph: {
-            images: ['/private-screen-recorder/icon.png'],
-        },
+        // openGraph: {
+        //     images: ['/web-screen-recorder/icon.png'],
+        // },
         other: {
             "google-adsense-account": "ca-pub-4038898680989973",
         }

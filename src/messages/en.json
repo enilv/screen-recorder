@@ -38,5 +38,41 @@
         "description": "Your support helps keep free tools alive.",
         "button_coffee": "Buy me a coffee",
         "button_kakaopay": "Donate with KakaoPay"
+    },
+    "SEO": {
+        "intro_title": "Why use Private Screen Recorder",
+        "features": {
+            "privacy_title": "100% Private & Secure",
+            "privacy_desc": "Unlike other online recorders, we don't upload your video to any server. All processing happens <strong>locally in your browser</strong>. Your data never leaves your device.",
+            "no_install_title": "No Installation Needed",
+            "no_install_desc": "Forget about installing heavy software or suspicious Chrome extensions. Web Screen Recorder Pro works instantly on any modern browser using native WebRTC technology."
+        },
+        "faq": {
+            "title": "Frequently Asked Questions",
+            "q1": {
+                "question": "Is this screen recorder really free?",
+                "answer": "Yes, it is completely free to use without any watermarks or time limits. Since it runs in your browser, we don't have expensive server costs to cover, allowing us to offer it for free."
+            },
+            "q2": {
+                "question": "Why do I see a permission popup?",
+                "answer": "Browsers like Chrome and Edge require your explicit permission to share your screen for privacy reasons. You must select <strong>'Entire Screen'</strong> or a specific <strong>'Window'</strong> and click <strong>'Allow'</strong> to start recording."
+            },
+            "q3": {
+                "question": "Can I record system audio?",
+                "answer": "Yes! When the permission popup appears, make sure to check the 'Share system audio' checkbox (usually located at the bottom left of the popup) before clicking 'Share'."
+            },
+            "q4": {
+                "question": "Where is my video saved?",
+                "answer": "The video is processed in your browser's memory. When you click 'Download', it is saved directly to your computer's default 'Downloads' folder as a .webm file."
+            },
+            "q5": {
+                "question": "What is a .webm file? How do I open it?",
+                "answer": "WebM is a modern video format optimized for the web. It is high quality and small in size. You can play it in Chrome, Edge, or use VLC Media Player. You can also upload it directly to YouTube."
+            }
+        }
+    },
+    "Metadata": {
+        "title": "Private Screen Recorder - Free Online Tool",
+        "description": "Record your screen directly from the browser. No installation, private, and free."
     }
 }

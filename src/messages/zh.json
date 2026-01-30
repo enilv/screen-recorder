@@ -35,8 +35,44 @@
     },
     "Donation": {
         "title": "喜欢这个工具吗？",
-        "description": "您的支持有助于保持免费工具的生存。",
+        "description": "您的支持是我们开发新工具的动力。☕️",
         "button_coffee": "请我喝杯咖啡",
-        "button_kakaopay": "用 KakaoPay 捐赠"
+        "button_kakaopay": "KakaoPay 捐赠"
+    },
+    "SEO": {
+        "intro_title": "为什么选择隐私录屏工具",
+        "features": {
+            "privacy_title": "100% 私密安全",
+            "privacy_desc": "与其他在线工具不同，我们不上传您的视频到任何服务器。所有处理都在<strong>您的浏览器本地</strong>进行。您的数据从未离开您的设备。",
+            "no_install_title": "无需安装",
+            "no_install_desc": "无需安装庞大的软件或可疑的扩展程序。使用原生 WebRTC 技术，在任何现代浏览器上即可即时工作。"
+        },
+        "faq": {
+            "title": "常见问题 (FAQ)",
+            "q1": {
+                "question": "这真的免费吗？",
+                "answer": "是的，完全免费，没有水印或时间限制。因为它在您的浏览器中运行，我们没有昂贵的服务器成本，因此可以免费提供。"
+            },
+            "q2": {
+                "question": "为什么会出现权限弹窗？",
+                "answer": "出于隐私原因，Chrome 和 Edge 等浏览器需要您的明确许可才能共享屏幕。您必须选择<strong>“整个屏幕”</strong>或特定的<strong>“窗口”</strong>，然后点击<strong>“允许”</strong>才能开始录制。"
+            },
+            "q3": {
+                "question": "可以录制系统声音吗？",
+                "answer": "可以！当出现权限弹窗时，请确保在点击“分享”之前勾选“分享系统音频”复选框（通常位于弹窗左下角）。"
+            },
+            "q4": {
+                "question": "视频保存在哪里？",
+                "answer": "视频在您的浏览器内存中处理。点击“下载”后，它将作为 .webm 文件直接保存到您电脑的默认“下载”文件夹中。"
+            },
+            "q5": {
+                "question": ".webm 文件是什么？",
+                "answer": "WebM 是一种针对网络优化的现代视频格式。画质高且体积小。您可以在 Chrome、Edge 中播放，或使用 VLC 播放器。也可以直接上传到 YouTube。"
+            }
+        }
+    },
+    "Metadata": {
+        "title": "隐私录屏工具 - 免费在线工具",
+        "description": "无需安装，直接在浏览器中录制屏幕。100% 私密且免费。"
     }
 }
