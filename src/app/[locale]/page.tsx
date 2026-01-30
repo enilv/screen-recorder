@@ -464,8 +464,10 @@ export default function Page() {
                                     {/* Quality Select (Custom Dropdown) */}
                                     <div className="relative group/quality h-full">
                                         <button
-                                            onClick={() => setIsQualityDropdownOpen(!isQualityDropdownOpen)}
-                                            className="w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all hover:bg-white/10 cursor-pointer flex items-center justify-between min-w-0"
+                                            onClick={() => !isSafari && setIsQualityDropdownOpen(!isQualityDropdownOpen)}
+                                            disabled={isSafari}
+                                            className={`w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between min-w-0 ${isSafari ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`}
+                                            title={isSafari ? "Not available in Safari" : "Select Quality"}
                                         >
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                                 <Settings className="h-5 w-5 text-indigo-400" />
@@ -477,7 +479,7 @@ export default function Page() {
                                         </button>
 
                                         {/* Quality Menu */}
-                                        {isQualityDropdownOpen && (
+                                        {isQualityDropdownOpen && !isSafari && (
                                             <>
                                                 <div className="fixed inset-0 z-40" onClick={() => setIsQualityDropdownOpen(false)}></div>
                                                 <div className="absolute top-full right-0 mt-2 w-full bg-slate-800 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden ring-1 ring-black/5">
@@ -498,8 +500,10 @@ export default function Page() {
                                     {/* Bitrate Select (Custom Dropdown) */}
                                     <div className="relative group/bitrate h-full">
                                         <button
-                                            onClick={() => setIsBitrateDropdownOpen(!isBitrateDropdownOpen)}
-                                            className="w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all hover:bg-white/10 cursor-pointer flex items-center justify-between min-w-0"
+                                            onClick={() => !isSafari && setIsBitrateDropdownOpen(!isBitrateDropdownOpen)}
+                                            disabled={isSafari}
+                                            className={`w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between min-w-0 ${isSafari ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`}
+                                            title={isSafari ? "Not available in Safari" : "Select Bitrate"}
                                         >
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                                 <svg className="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
