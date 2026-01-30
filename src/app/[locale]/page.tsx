@@ -4,8 +4,12 @@ import { useRef, useEffect, useState } from 'react';
 import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, MicOff, Video, VideoOff, ChevronDown, Trash2, AlertTriangle, X, Settings, HelpCircle } from 'lucide-react';
 import { useScreenRecorder } from '../../hooks/useScreenRecorder';
 import { AudioVisualizer } from '../../components/AudioVisualizer';
-import SEOContent from '../../components/SEOContent';
+import dynamic from 'next/dynamic';
 import FaceCam from '../../components/FaceCam';
+
+const SEOContent = dynamic(() => import('../../components/SEOContent'), {
+    loading: () => <div className="mt-32 h-[800px] animate-pulse bg-white/5 rounded-3xl" />
+});
 import PermissionHelpModal from '../../components/PermissionHelpModal';
 import FeaturesSection from '../../components/FeaturesSection';
 import { DonationBanner } from '../../components/DonationBanner';
