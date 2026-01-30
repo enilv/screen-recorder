@@ -467,7 +467,7 @@ export default function Page() {
                                             onClick={() => !isSafari && setIsQualityDropdownOpen(!isQualityDropdownOpen)}
                                             disabled={isSafari}
                                             className={`w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between min-w-0 ${isSafari ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`}
-                                            title={isSafari ? "Not available in Safari" : "Select Quality"}
+                                            title={isSafari ? t('safari_tooltip') : "Select Quality"}
                                         >
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                                 <Settings className="h-5 w-5 text-indigo-400" />
@@ -503,7 +503,7 @@ export default function Page() {
                                             onClick={() => !isSafari && setIsBitrateDropdownOpen(!isBitrateDropdownOpen)}
                                             disabled={isSafari}
                                             className={`w-full h-14 bg-white/5 border border-white/10 text-white rounded-xl pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all flex items-center justify-between min-w-0 ${isSafari ? 'opacity-50 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}`}
-                                            title={isSafari ? "Not available in Safari" : "Select Bitrate"}
+                                            title={isSafari ? t('safari_tooltip') : "Select Bitrate"}
                                         >
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                                 <svg className="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
