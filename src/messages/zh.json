@@ -9,7 +9,8 @@
         "win_shortcut": "按 Ctrl+Alt+S 开始",
         "privacy_notice": "在上方安全地选择您的麦克风和摄像头",
         "safari_warning": "Safari 浏览器不支持高质量屏幕录制。请使用 Chrome 或 Edge 以获得最佳效果。",
-        "safari_tooltip": "Safari 不支持高画质设置。请使用 Chrome。"
+        "safari_tooltip": "Safari 不支持高画质设置。请使用 Chrome。",
+        "pc_optimized": "针对 PC 环境优化"
     },
     "Usage": {
         "step1_title": "点击“开始录制”",

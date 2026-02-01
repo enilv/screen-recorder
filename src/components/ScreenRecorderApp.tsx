@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
-import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, MicOff, Video, VideoOff, ChevronDown, Trash2, AlertTriangle, X, Settings, HelpCircle } from 'lucide-react';
+import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, MicOff, Video, VideoOff, ChevronDown, Trash2, AlertTriangle, X, Settings, HelpCircle, Laptop } from 'lucide-react';
 import { useScreenRecorder } from '../hooks/useScreenRecorder';
 import { AudioVisualizer } from './AudioVisualizer';
 import dynamic from 'next/dynamic';
@@ -353,11 +353,15 @@ export default function ScreenRecorderApp() {
                     >
                     </h1>
                     <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-                        {t('subtitle')}
                         <span className="text-indigo-400 font-medium ml-1">
                             {t('privacy_highlight')}
                         </span>
                     </p>
+
+                    <div className="mt-6 flex items-center justify-center gap-2 text-indigo-300/80 text-sm font-medium bg-indigo-500/10 py-1.5 px-4 rounded-full border border-indigo-500/20 w-fit mx-auto animate-fade-in hover:bg-indigo-500/20 transition-colors cursor-default">
+                        <Laptop className="w-4 h-4" />
+                        {t('pc_optimized')}
+                    </div>
                 </header>
 
                 {/* Main Interface */}

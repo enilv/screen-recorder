@@ -9,7 +9,8 @@
         "win_shortcut": "Ctrl+Alt+S to Start",
         "privacy_notice": "Select your microphone and camera safely above",
         "safari_warning": "Safari browser does not support high-quality screen recording. Use Chrome/Edge for best results.",
-        "safari_tooltip": "High quality settings are not supported in Safari. Please use Chrome/Edge."
+        "safari_tooltip": "High quality settings are not supported in Safari. Please use Chrome/Edge.",
+        "pc_optimized": "Optimized for PC"
     },
     "Usage": {
         "step1_title": "Click \"Start Recording\"",
