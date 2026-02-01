@@ -55,7 +55,7 @@
             },
             "q2": {
                 "question": "Why do I see a permission popup?",
-                "answer": "Browsers like Chrome and Edge require your explicit permission to share your screen for privacy reasons. You must select <strong>'Entire Screen'</strong> or a specific <strong>'Window'</strong> and click <strong>'Allow'</strong> to start recording."
+                "answer": "Browsers like Chrome and Edge require your explicit permission to share your screen for privacy reasons. You must select <strong>\"Entire Screen\"</strong> or a specific <strong>\"Window\"</strong> and click <strong>\"Allow\"</strong> to start recording."
             },
             "q3": {
                 "question": "Can I record system audio?",

@@ -55,7 +55,7 @@
             },
             "q2": {
                 "question": "권한 팝업이 왜 뜨나요?",
-                "answer": "Chrome이나 Edge 같은 브라우저는 개인정보 보호를 위해 화면 공유 시 사용자의 명시적인 허용을 요구합니다. 녹화를 시작하려면 <strong>'전체 화면'</strong> 또는 특정 <strong>'창'</strong>을 선택하고 <strong>'공유'</strong>를 클릭하세요."
+                "answer": "Chrome이나 Edge 같은 브라우저는 개인정보 보호를 위해 화면 공유 시 사용자의 명시적인 허용을 요구합니다. 녹화를 시작하려면 <strong>\"전체 화면\"</strong> 또는 특정 <strong>\"창\"</strong>을 선택하고 <strong>\"공유\"</strong>를 클릭하세요."
             },
             "q3": {
                 "question": "시스템 소리도 녹음되나요?",
