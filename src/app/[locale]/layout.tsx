@@ -14,14 +14,27 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     const t = await getTranslations({ locale, namespace: 'Metadata' });
 
     return {
+        metadataBase: new URL('https://1daytools.com'),
         title: t('title'),
         description: t('description'),
+        authors: [{ name: '1Day Tools Team', url: 'https://1daytools.com' }],
         alternates: {
             canonical: `https://1daytools.com/${locale === 'en' ? '' : locale + '/'}web-screen-recorder`,
+            languages: {
+                en: 'https://1daytools.com/web-screen-recorder',
+                ko: 'https://1daytools.com/ko/web-screen-recorder',
+                ja: 'https://1daytools.com/ja/web-screen-recorder',
+                zh: 'https://1daytools.com/zh/web-screen-recorder',
+            },
         },
-        // openGraph: {
-        //     images: ['/web-screen-recorder/icon.png'],
-        // },
+        openGraph: {
+            title: t('title'),
+            description: t('description'),
+            url: `https://1daytools.com/${locale === 'en' ? '' : locale + '/'}web-screen-recorder`,
+            siteName: '1Day Tools',
+            locale,
+            type: 'website',
+        },
         other: {
             "google-adsense-account": "ca-pub-4038898680989973",
         }

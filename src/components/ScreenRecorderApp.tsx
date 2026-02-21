@@ -4,13 +4,9 @@ import { useRef, useEffect, useState } from 'react';
 import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, MicOff, Video, VideoOff, ChevronDown, Trash2, AlertTriangle, X, Settings, HelpCircle, Laptop } from 'lucide-react';
 import { useScreenRecorder } from '../hooks/useScreenRecorder';
 import { AudioVisualizer } from './AudioVisualizer';
-import dynamic from 'next/dynamic';
 import { DonationBanner } from './DonationBanner';
 import { useTranslations } from 'next-intl';
-
-const SEOContent = dynamic(() => import('./SEOContent'), {
-    loading: () => <div className="mt-32 h-[800px] animate-pulse bg-white/5 rounded-3xl" />
-});
+import SEOContent from './SEOContent';
 
 // import PermissionHelpModal from './PermissionHelpModal'; // Assuming unused if not in render
 // import FeaturesSection from './FeaturesSection'; // Assuming unused if not in render

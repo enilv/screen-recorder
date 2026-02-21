@@ -1,22 +1,41 @@
-"use client";
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import ScreenRecorderApp from '../../components/ScreenRecorderApp';
 
-import dynamic from 'next/dynamic';
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
+    setRequestLocale(locale);
 
-const ScreenRecorderApp = dynamic(() => import('../../components/ScreenRecorderApp'), {
-    ssr: false,
-    loading: () => (
-        <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-            <div className="flex flex-col items-center gap-4">
-                <div className="relative w-16 h-16">
-                    <div className="absolute inset-0 rounded-full border-4 border-slate-700"></div>
-                    <div className="absolute inset-0 rounded-full border-4 border-t-indigo-500 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
+    const tSeo = await getTranslations({ locale, namespace: 'SEO' });
+
+    return (
+        <>
+            <ScreenRecorderApp />
+
+            <section className="bg-slate-900 text-slate-200 px-4 pb-24">
+                <div className="max-w-4xl mx-auto rounded-3xl border border-white/10 bg-white/[0.02] p-8 md:p-10 space-y-8">
+                    <header className="space-y-3">
+                        <h2 className="text-2xl md:text-3xl font-bold text-white">{tSeo('intro_title')}</h2>
+                        <p className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: tSeo.raw('features.privacy_desc') }} />
+                        <p className="text-slate-300 leading-relaxed">{tSeo('features.no_install_desc')}</p>
+                    </header>
+
+                    <div className="space-y-4">
+                        <h3 className="text-xl font-semibold text-white">{tSeo('faq.title')}</h3>
+
+                        {['q1', 'q2', 'q3', 'q4', 'q5'].map((key) => (
+                            <details key={key} className="rounded-xl border border-white/10 bg-white/[0.03] p-4 open:bg-white/[0.07]">
+                                <summary className="cursor-pointer font-medium text-white">
+                                    {tSeo(`faq.${key}.question`)}
+                                </summary>
+                                <p
+                                    className="mt-3 text-sm leading-relaxed text-slate-300"
+                                    dangerouslySetInnerHTML={{ __html: tSeo.raw(`faq.${key}.answer`) }}
+                                />
+                            </details>
+                        ))}
+                    </div>
                 </div>
-                <p className="text-slate-400 text-sm font-medium animate-pulse">Initializing Recorder...</p>
-            </div>
-        </div>
-    )
-});
-
-export default function Page() {
-    return <ScreenRecorderApp />;
+            </section>
+        </>
+    );
 }
