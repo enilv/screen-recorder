@@ -37,8 +37,7 @@
     "Donation": {
         "title": "喜欢这个工具吗？",
         "description": "您的支持是我们开发新工具的动力。☕️",
-        "button_coffee": "请我喝杯咖啡",
-        "button_kakaopay": "KakaoPay 捐赠"
+        "button_coffee": "请我喝杯咖啡"
     },
     "SEO": {
         "intro_title": "为什么选择隐私录屏工具",

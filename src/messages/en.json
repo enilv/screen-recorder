@@ -37,8 +37,7 @@
     "Donation": {
         "title": "Enjoying this tool?",
         "description": "Your support helps keep free tools alive.",
-        "button_coffee": "Buy me a coffee",
-        "button_kakaopay": "Donate with KakaoPay"
+        "button_coffee": "Buy me a coffee"
     },
     "SEO": {
         "intro_title": "Why use Private Screen Recorder",

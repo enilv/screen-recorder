@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Coffee, QrCode } from "lucide-react";
+import { Coffee } from "lucide-react";
 
 export function DonationBanner() {
     const t = useTranslations('Donation');
@@ -28,17 +28,6 @@ export function DonationBanner() {
                 >
                     <Coffee className="w-4 h-4" />
                     <span>{t('button_coffee')}</span>
-                </a>
-
-                {/* 2. KakaoPay QR */}
-                <a
-                    href="https://qr.kakaopay.com/FCjQ7cEjP"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-5 py-2.5 bg-[#FEE500] text-[#191919] font-bold rounded-xl hover:bg-[#FFF064] transition-colors w-full sm:w-auto justify-center text-sm shadow-lg shadow-yellow-500/10"
-                >
-                    <QrCode className="w-4 h-4" />
-                    <span>{t('button_kakaopay')}</span>
                 </a>
             </div>
         </div>

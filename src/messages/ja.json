@@ -37,8 +37,7 @@
     "Donation": {
         "title": "役に立ちましたか？",
         "description": "ご支援は、無料ツールの運営と新しい機能開発の力になります。☕️",
-        "button_coffee": "コーヒーを奢る",
-        "button_kakaopay": "KakaoPayで支援"
+        "button_coffee": "コーヒーを奢る"
     },
     "SEO": {
         "intro_title": "Private Screen Recorderを選ぶ理由",

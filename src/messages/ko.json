@@ -37,8 +37,7 @@
     "Donation": {
         "title": "이 도구가 유용했나요?",
         "description": "여러분의 후원은 무료 도구를 유지하는 데 큰 힘이 됩니다.",
-        "button_coffee": "커피 한 잔 후원하기",
-        "button_kakaopay": "카카오페이로 후원하기"
+        "button_coffee": "커피 한 잔 후원하기"
     },
     "SEO": {
         "intro_title": "왜 프라이빗 화면 녹화인가요?",
