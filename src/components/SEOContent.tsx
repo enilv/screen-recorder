@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronDown, HelpCircle, ShieldCheck, Zap } from 'lucide-react';
+import React from 'react';
+import { HelpCircle, ShieldCheck, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 const SEOContent: React.FC = () => {
@@ -59,34 +59,15 @@ const SEOContent: React.FC = () => {
 };
 
 const FAQItem = ({ question, answer }: { question: string; answer: React.ReactNode }) => {
-    const [isOpen, setIsOpen] = useState(false);
-
     return (
-        <div
-            className="rounded-2xl border border-white/5 overflow-hidden transition-all duration-300"
-            style={{ backgroundColor: isOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.02)' }}
-        >
-            <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full text-left p-5 flex justify-between items-center focus:outline-none group"
-            >
-                <h4 className="font-medium text-white group-hover:text-indigo-300 transition-colors text-lg">
-                    {question}
-                </h4>
-                <ChevronDown
-                    className={`w-5 h-5 text-white/50 transition-transform duration-300 ${isOpen ? 'rotate-180 text-indigo-400' : ''}`}
-                />
-            </button>
-
-            <div
-                className={`transition-all duration-300 ease-in-out overflow-hidden ${isOpen ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'
-                    }`}
-            >
-                <div className="p-5 pt-0 text-slate-400 leading-relaxed border-t border-white/5 mt-2">
-                    {answer}
-                </div>
+        <article className="rounded-2xl border border-white/5 bg-white/[0.03] p-5">
+            <h4 className="font-medium text-white text-lg">
+                {question}
+            </h4>
+            <div className="mt-2 text-slate-400 leading-relaxed">
+                {answer}
             </div>
-        </div>
+        </article>
     );
 };
 
