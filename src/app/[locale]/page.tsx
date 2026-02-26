@@ -23,15 +23,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
                         <h3 className="text-xl font-semibold text-white">{tSeo('faq.title')}</h3>
 
                         {['q1', 'q2', 'q3', 'q4', 'q5'].map((key) => (
-                            <details key={key} className="rounded-xl border border-white/10 bg-white/[0.03] p-4 open:bg-white/[0.07]">
-                                <summary className="cursor-pointer font-medium text-white">
-                                    {tSeo(`faq.${key}.question`)}
-                                </summary>
+                            <article key={key} className="rounded-xl border border-white/10 bg-white/[0.05] p-4">
+                                <h4 className="font-medium text-white">{tSeo(`faq.${key}.question`)}</h4>
                                 <p
                                     className="mt-3 text-sm leading-relaxed text-slate-300"
                                     dangerouslySetInnerHTML={{ __html: tSeo.raw(`faq.${key}.answer`) }}
                                 />
-                            </details>
+                            </article>
                         ))}
                     </div>
                 </div>
