@@ -2,11 +2,33 @@ import React from 'react';
 import { HelpCircle, ShieldCheck, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+const stripHtml = (value: string) => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
 const SEOContent: React.FC = () => {
     const t = useTranslations('SEO');
+    const faqItems = ['q1', 'q2', 'q3', 'q4', 'q5'].map((key) => ({
+        question: stripHtml(String(t.raw(`faq.${key}.question`))),
+        answer: stripHtml(String(t.raw(`faq.${key}.answer`))),
+    }));
+    const faqJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqItems.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer,
+            },
+        })),
+    };
 
     return (
         <div className="mt-32 border-t border-white/5 pt-16">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+            />
 
             {/* Features Section */}
             <section className="mb-20 max-w-4xl mx-auto text-center">
