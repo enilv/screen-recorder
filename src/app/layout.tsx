@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-    metadataBase: new URL('https://1daytools.com'),
+    metadataBase: new URL('https://www.1daytools.com'),
     title: "1Day Tools",
     description: "Free Online Tools",
 };

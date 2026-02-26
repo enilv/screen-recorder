@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
             allow: '/',
             disallow: ['/api/', '/_next/'],
         },
-        sitemap: 'https://1daytools.com/sitemap.xml', // Point to Hub sitemap effectively
+        sitemap: 'https://www.1daytools.com/sitemap.xml', // Point to Hub sitemap effectively
     };
 }
