@@ -31,9 +31,8 @@ else
 fi
 
 if [ -n "$CHANGED" ]; then
-  echo "[pre-push] linting files changed in push range"
-  # shellcheck disable=SC2086
-  echo "$CHANGED" | xargs npm run lint -- --max-warnings=0 --
+  echo "[pre-push] linting project"
+  npm run lint
 else
   echo "[pre-push] no JS/TS changes in push range"
 fi
