@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+
+EXPECTED_NAME="enilv"
+EXPECTED_EMAIL="enilv@naver.com"
+CURRENT_NAME="$(git config user.name || true)"
+CURRENT_EMAIL="$(git config user.email || true)"
+
+if [ "$CURRENT_NAME" != "$EXPECTED_NAME" ] || [ "$CURRENT_EMAIL" != "$EXPECTED_EMAIL" ]; then
+  echo "[pre-push] git author mismatch"
+  echo "  expected: $EXPECTED_NAME <$EXPECTED_EMAIL>"
+  echo "  current : ${CURRENT_NAME:-<empty>} <${CURRENT_EMAIL:-<empty>}>
+"
+  exit 1
+fi
+
+TRACKED_DS="$(git ls-files | grep '\.DS_Store$' || true)"
+UNTRACKED_DS="$(git ls-files --others --exclude-standard | grep '\.DS_Store$' || true)"
+if [ -n "$TRACKED_DS$UNTRACKED_DS" ]; then
+  echo "[pre-push] .DS_Store detected. remove it before push."
+  [ -n "$TRACKED_DS" ] && echo "$TRACKED_DS"
+  [ -n "$UNTRACKED_DS" ] && echo "$UNTRACKED_DS"
+  exit 1
+fi
+
+UPSTREAM="$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || true)"
+if [ -n "$UPSTREAM" ]; then
+  CHANGED="$(git diff --name-only "$UPSTREAM"...HEAD | grep -E '\.(js|jsx|ts|tsx|mjs|cjs)$' || true)"
+else
+  CHANGED="$(git diff-tree --no-commit-id --name-only -r HEAD | grep -E '\.(js|jsx|ts|tsx|mjs|cjs)$' || true)"
+fi
+
+if [ -n "$CHANGED" ]; then
+  echo "[pre-push] linting files changed in push range"
+  # shellcheck disable=SC2086
+  echo "$CHANGED" | xargs npm run lint -- --max-warnings=0 --
+else
+  echo "[pre-push] no JS/TS changes in push range"
+fi
+
+if [ "${HOOK_RUN_BUILD:-0}" = "1" ]; then
+  echo "[pre-push] running build (HOOK_RUN_BUILD=1)"
+  npm run build
+fi
+
+echo "[pre-push] checks passed"

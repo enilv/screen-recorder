@@ -6,8 +6,9 @@
         "dev": "next dev",
         "build": "next build",
         "start": "next start",
-        "lint": "next lint"
-    },
+        "lint": "next lint",
+    "hooks:install": "sh .githooks/install.sh"
+  },
     "dependencies": {
         "clsx": "^2.1.1",
         "lucide-react": "^0.473.0",

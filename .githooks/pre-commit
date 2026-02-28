@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+if ! git diff --cached --name-only | grep -q .; then
+  echo "[pre-commit] no staged changes"
+  exit 0
+fi
+
+STAGED_DS="$(git diff --cached --name-only --diff-filter=ACMR | grep '\.DS_Store$' || true)"
+if [ -n "$STAGED_DS" ]; then
+  echo "[pre-commit] .DS_Store is staged. remove it before commit."
+  echo "$STAGED_DS"
+  exit 1
+fi
+
+LINT_TARGETS="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(js|jsx|ts|tsx|mjs|cjs)$' || true)"
+if [ -n "$LINT_TARGETS" ]; then
+  echo "[pre-commit] linting staged files"
+  # shellcheck disable=SC2086
+  echo "$LINT_TARGETS" | xargs npm run lint -- --max-warnings=0 --
+else
+  echo "[pre-commit] no JS/TS staged files"
+fi
+
+echo "[pre-commit] checks passed"
