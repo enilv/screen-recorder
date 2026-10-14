@@ -39,6 +39,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const [isMicEnabled, setIsMicEnabled] = useState(false);
 
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const startedRecorderRef = useRef<MediaRecorder | null>(null);
     const chunksRef = useRef<Blob[]>([]);
     const audioContextRef = useRef<AudioContext | null>(null);
     const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
@@ -48,6 +49,50 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const displayStreamRef = useRef<MediaStream | null>(null);
     const processedStreamRef = useRef<MediaStream | null>(null);
     const micStreamRef = useRef<MediaStream | null>(null);
+    const faceCamStreamRef = useRef<MediaStream | null>(null);
+
+    // A prepared recorder is inactive, so its tracks need an explicit release path.
+    const releaseCapture = useCallback(() => {
+        displayStreamRef.current?.getVideoTracks().forEach(track => { track.onended = null; });
+        canvasProcessorRef.current?.stopProcessing();
+        const tracks = new Set<MediaStreamTrack>();
+        [displayStreamRef.current, processedStreamRef.current, micStreamRef.current,
+            audioDestinationRef.current?.stream, faceCamStreamRef.current].forEach(stream => {
+            stream?.getTracks().forEach(track => tracks.add(track));
+        });
+        tracks.forEach(track => track.stop());
+        if (audioContextRef.current?.state !== 'closed') {
+            audioContextRef.current?.close().catch(() => { });
+        }
+        audioContextRef.current = null;
+        audioDestinationRef.current = null;
+        displayStreamRef.current = null;
+        processedStreamRef.current = null;
+        micStreamRef.current = null;
+        faceCamStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        startedRecorderRef.current = null;
+        setFaceCamStream(null);
+        setIsFaceCamEnabled(false);
+        setIsMicEnabled(false);
+        setPreviewStream(null);
+        setIsRecording(false);
+        setIsPaused(false);
+        setIsPreparing(false);
+    }, []);
+
+    const stopRecording = useCallback(() => {
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== 'inactive') {
+            recorder.stop();
+        } else if (recorder && startedRecorderRef.current === recorder) {
+            // stop() queues onstop; a second click must not discard its final chunks.
+            return;
+        } else {
+            releaseCapture();
+            chunksRef.current = [];
+        }
+    }, [releaseCapture]);
 
     // Toggle Mic
     const toggleMic = useCallback(async () => {
@@ -105,6 +150,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             setIsFaceCamEnabled(false);
             if (faceCamStream) {
                 faceCamStream.getTracks().forEach(track => track.stop());
+                faceCamStreamRef.current = null;
                 setFaceCamStream(null);
                 if (canvasProcessorRef.current) {
                     canvasProcessorRef.current.setWebcamStream(null);
@@ -114,6 +160,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             // Turn On
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                faceCamStreamRef.current = stream;
                 setFaceCamStream(stream);
                 setIsFaceCamEnabled(true);
                 if (canvasProcessorRef.current) {
@@ -296,6 +343,9 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             }
 
             // 5. Show preview (but don't record yet!)
+            if (!videoTrack || videoTrack.readyState === 'ended') {
+                throw new Error('Screen sharing ended. Please select a screen again.');
+            }
             setPreviewStream(finalStream);
 
             // 6. Create MediaRecorder (but don't start!)
@@ -318,6 +368,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             mediaRecorderRef.current = mediaRecorder;
 
             mediaRecorder.ondataavailable = (event) => {
+                if (mediaRecorderRef.current !== mediaRecorder) return;
                 if (event.data.size > 0) {
                     console.log(`[ScreenRecorder] chunk available: ${event.data.size} bytes`);
                     chunksRef.current.push(event.data);
@@ -327,6 +378,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             };
 
             mediaRecorder.onstop = () => {
+                if (mediaRecorderRef.current !== mediaRecorder) return;
                 // Determine extension based on mimeType
                 const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
                 setFileExtension(ext);
@@ -335,40 +387,14 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                 const url = URL.createObjectURL(blob);
                 setMediaBlobUrl(url);
 
-                // Store extension in a ref or state if needed, but for now we can just use mimeType to derive it in the UI?
-                // Actually, the UI hardcodes .webm in the download link.
-                // We should probably expose the mimeType or extension in the hook return.
-
-                setIsRecording(false);
-                setIsPaused(false);
-                setIsPreparing(false);
-                setPreviewStream(null);
-
-                if (canvasProcessorRef.current) {
-                    canvasProcessorRef.current.stopProcessing();
-                }
-
-                if (faceCamStream) {
-                    faceCamStream.getTracks().forEach(track => track.stop());
-                    setFaceCamStream(null);
-                    setIsFaceCamEnabled(false);
-                }
-
-                // Mic state reset
-                setIsMicEnabled(false);
-
-                if (audioContextRef.current) {
-                    audioContextRef.current.close();
-                    audioContextRef.current = null;
-                }
-
-                displayStreamRef.current?.getTracks().forEach(track => track.stop());
-                processedStreamRef.current?.getTracks().forEach(track => track.stop());
-                micStreamRef.current?.getTracks().forEach(track => track.stop());
+                releaseCapture();
             };
 
             // Handle browser "Stop sharing" button
             displayStream.getVideoTracks()[0].onended = () => {
+                if (mediaRecorderRef.current?.state === 'inactive') {
+                    setError('Screen sharing ended. Please select a screen again.');
+                }
                 stopRecording();
             };
 
@@ -377,26 +403,21 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
         } catch (err: any) {
             console.error("Error preparing recording:", err);
-            setIsPreparing(false);
+            releaseCapture();
             if (err.name === 'NotAllowedError') {
                 setError('Screen sharing was cancelled or denied. Please select a screen to record.');
             } else {
                 setError(err.message || 'Failed to start recording. Please try again.');
             }
         }
-    }, [isFaceCamEnabled, faceCamStream]);
+    }, [isFaceCamEnabled, faceCamStream, releaseCapture, stopRecording]);
 
     // Phase 2: Actually start recording
     const beginRecording = useCallback(() => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'inactive') {
             mediaRecorderRef.current.start(1000);
+            startedRecorderRef.current = mediaRecorderRef.current;
             setIsRecording(true);
-        }
-    }, []);
-
-    const stopRecording = useCallback(() => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            mediaRecorderRef.current.stop();
         }
     }, []);
 
@@ -419,28 +440,11 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
             mediaRecorderRef.current.stop();
         }
-        if (canvasProcessorRef.current) {
-            canvasProcessorRef.current.stopProcessing();
-        }
-        displayStreamRef.current?.getTracks().forEach(track => track.stop());
-        processedStreamRef.current?.getTracks().forEach(track => track.stop());
-        micStreamRef.current?.getTracks().forEach(track => track.stop());
-
-        // Reset Face Cam
-        if (faceCamStream) {
-            faceCamStream.getTracks().forEach(track => track.stop());
-        }
-        setFaceCamStream(null);
-        setIsFaceCamEnabled(false);
-        setIsMicEnabled(false);
-
+        releaseCapture();
         setMediaBlobUrl(null);
         setError(null);
-        setPreviewStream(null);
-        setIsRecording(false);
-        setIsPaused(false);
-        setIsPreparing(false);
-    }, [faceCamStream]);
+        chunksRef.current = [];
+    }, [releaseCapture]);
 
     return {
         prepareRecording,

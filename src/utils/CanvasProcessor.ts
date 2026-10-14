@@ -3,6 +3,8 @@ export class CanvasProcessor {
     private ctx: CanvasRenderingContext2D;
     private video: HTMLVideoElement;
     private animationFrameId: number | null = null;
+    private processingSession = 0;
+    private cancelPendingStart: (() => void) | null = null;
     private watermarkText = "1daytools.com";
 
     private webcamVideo: HTMLVideoElement;
@@ -38,10 +40,32 @@ export class CanvasProcessor {
     }
 
     async startProcessing(sourceStream: MediaStream): Promise<MediaStream> {
+        this.cancelPendingStart?.();
+        const session = ++this.processingSession;
         this.video.srcObject = sourceStream;
+        const videoTrack = sourceStream.getVideoTracks()[0];
+        const isCurrent = () => session === this.processingSession
+            && this.video.srcObject === sourceStream && videoTrack?.readyState === 'live';
 
         // Wait for video to be ready and get actual dimensions
         await new Promise<void>((resolve, reject) => {
+            let settled = false;
+            let startingVideo = false;
+            let timeoutId: ReturnType<typeof setTimeout> | null = null;
+            const finish = (error?: Error) => {
+                if (settled) return;
+                settled = true;
+                if (timeoutId !== null) clearTimeout(timeoutId);
+                if (this.video.onloadedmetadata === onMetadata) this.video.onloadedmetadata = null;
+                if (this.video.onerror === onError) this.video.onerror = null;
+                videoTrack?.removeEventListener('ended', onEnded);
+                if (this.cancelPendingStart === cancelStart) this.cancelPendingStart = null;
+                if (error) reject(error);
+                else resolve();
+            };
+            const cancelStart = () => finish(new Error('Screen preview was cancelled. Please select a screen again.'));
+            const onEnded = () => finish(new Error('Screen sharing ended. Please select a screen again.'));
+            const onError = () => finish(new Error('Failed to load video stream. Please try again.'));
             const setupCanvas = () => {
                 // Get actual video dimensions - use fallback if not available
                 let actualWidth = this.video.videoWidth;
@@ -72,37 +96,47 @@ export class CanvasProcessor {
                 console.log(`CanvasProcessor: Using dimensions ${actualWidth}x${actualHeight}`);
             };
 
-            this.video.onloadedmetadata = () => {
+            const onMetadata = () => {
+                if (settled || startingVideo) return;
+                if (!isCurrent()) {
+                    onEnded();
+                    return;
+                }
+                startingVideo = true;
                 setupCanvas();
+                if (timeoutId !== null) clearTimeout(timeoutId);
+                // A playback promise may never resolve after sharing is interrupted.
+                timeoutId = setTimeout(() => finish(new Error('Screen preview did not start. Please try again.')), 5000);
                 this.video.play()
                     .then(() => {
+                        if (settled) return;
+                        if (!isCurrent()) {
+                            onEnded();
+                            return;
+                        }
                         this.processFrame();
-                        resolve();
+                        finish();
                     })
-                    .catch(reject);
+                    .catch(error => finish(error));
             };
 
-            this.video.onerror = () => {
-                reject(new Error("Failed to load video stream"));
-            };
+            this.cancelPendingStart = cancelStart;
+            this.video.onloadedmetadata = onMetadata;
+            this.video.onerror = onError;
+            videoTrack?.addEventListener('ended', onEnded);
 
             // Timeout fallback
-            setTimeout(() => {
-                if (this.video.readyState >= 2) {
-                    setupCanvas();
-                    this.video.play().catch(() => { });
-                    this.processFrame();
-                    resolve();
-                } else if (this.video.readyState >= 1) {
-                    // Even if not fully loaded, try with track settings
-                    setupCanvas();
-                    this.video.play().catch(() => { });
-                    this.processFrame();
-                    resolve();
+            timeoutId = setTimeout(() => {
+                if (this.video.readyState >= 1) {
+                    onMetadata();
+                } else {
+                    finish(new Error('Screen preview could not load. Please select a screen again.'));
                 }
             }, 1000);
+            if (!isCurrent()) onEnded();
         });
 
+        if (!isCurrent()) throw new Error('Screen sharing ended. Please select a screen again.');
         // Capture at 60 FPS for smoother playback
         const stream = this.canvas.captureStream(60);
         return stream;
@@ -227,6 +261,8 @@ export class CanvasProcessor {
     }
 
     stopProcessing() {
+        this.processingSession += 1;
+        this.cancelPendingStart?.();
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;

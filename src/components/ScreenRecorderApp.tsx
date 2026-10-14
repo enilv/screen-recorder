@@ -219,6 +219,10 @@ export default function ScreenRecorderApp() {
 
     // Countdown effect - when it hits 0, begin actual recording
     useEffect(() => {
+        if (!previewStream) {
+            setCountdown(null);
+            return;
+        }
         if (countdown === null) return;
 
         if (countdown === 0) {
@@ -232,7 +236,7 @@ export default function ScreenRecorderApp() {
         }, 1000);
 
         return () => clearTimeout(timer);
-    }, [countdown, beginRecording]);
+    }, [countdown, beginRecording, previewStream]);
 
     const cancelCountdown = () => {
         setCountdown(null);
