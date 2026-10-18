@@ -5,7 +5,7 @@ import { Play, Square, Pause, RotateCcw, Download, Monitor, AlertCircle, Mic, Mi
 import { useScreenRecorder } from '../hooks/useScreenRecorder';
 import { AudioVisualizer } from './AudioVisualizer';
 import { DonationBanner } from './DonationBanner';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import SEOContent from './SEOContent';
 
 // import PermissionHelpModal from './PermissionHelpModal'; // Assuming unused if not in render
@@ -19,6 +19,18 @@ interface RecordingSession {
 
 export default function ScreenRecorderApp() {
     const t = useTranslations('Hero');
+    const locale = useLocale();
+    const preparingLabel: Record<string, string> = {
+        en: 'Preparing recording…', ko: '녹화 준비 중…', ja: '録画を準備中…', zh: '正在准备录制…',
+    };
+    const recordNewCopy: Record<string, { title: string; keep: string; confirm: string }> = {
+        en: { title: 'Prepare another recording?', keep: 'Keep this video', confirm: 'Return to recording' },
+        ko: { title: '새 녹화를 준비할까요?', keep: '현재 영상 유지', confirm: '새 녹화 준비' },
+        ja: { title: '次の録画を準備しますか？', keep: 'この動画を表示', confirm: '録画画面に戻る' },
+        zh: { title: '准备再次录制？', keep: '保留当前视频', confirm: '返回录制' },
+    };
+    const recordNew = recordNewCopy[locale] || recordNewCopy.en;
+    const prepareRequestRef = useRef(false);
     const tUsage = useTranslations('Usage');
     const {
         prepareRecording,
@@ -205,9 +217,14 @@ export default function ScreenRecorderApp() {
         }
     }, [mediaBlobUrl]);
 
-    const handleStartRecording = () => {
-        // Just prepare - this gets the stream and shows preview
-        prepareRecording(selectedMic === 'none' ? undefined : selectedMic, recordingQuality, customBitrate || undefined);
+    const handleStartRecording = async () => {
+        if (prepareRequestRef.current || isPreparing || isRecording || previewStream || mediaBlobUrl) return;
+        prepareRequestRef.current = true;
+        try {
+            await prepareRecording(selectedMic === 'none' ? undefined : selectedMic, recordingQuality, customBitrate || undefined);
+        } finally {
+            prepareRequestRef.current = false;
+        }
     };
 
     // Start countdown when preview is ready (but not yet recording)
@@ -603,11 +620,13 @@ export default function ScreenRecorderApp() {
 
                                 <button
                                     onClick={handleStartRecording}
-                                    className="group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all bg-indigo-600 rounded-full hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 focus:ring-offset-slate-900 shadow-lg shadow-indigo-600/30 active:scale-95"
+                                    disabled={isPreparing}
+                                    aria-busy={isPreparing}
+                                    className="disabled:opacity-60 disabled:cursor-wait group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all bg-indigo-600 rounded-full hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 focus:ring-offset-slate-900 shadow-lg shadow-indigo-600/30 active:scale-95"
                                 >
                                     <span className="absolute inset-0 w-full h-full -mt-1 rounded-full opacity-40 bg-gradient-to-g from-indigo-500 via-indigo-600 to-indigo-700 animate-pulse"></span>
                                     <Play className="w-6 h-6 mr-2 fill-current" />
-                                    {t('start_recording')}
+                                    {isPreparing ? (preparingLabel[locale] || preparingLabel.en) : t('start_recording')}
                                 </button>
                                 <div className="mt-6 text-sm text-slate-500 flex flex-col items-center gap-1">
                                     <span>{t('privacy_notice')}</span>
@@ -743,6 +762,19 @@ export default function ScreenRecorderApp() {
                                         Record New
                                     </button>
                                 </div>
+                                {showDiscardDialog && (
+                                    <div role="alertdialog" aria-label={recordNew.title} className="mt-5 w-full max-w-md rounded-xl border border-indigo-400/30 bg-slate-800 p-4 text-center">
+                                        <p className="mb-4 font-medium">{recordNew.title}</p>
+                                        <div className="flex flex-wrap justify-center gap-3">
+                                            <button onClick={() => setShowDiscardDialog(false)} className="rounded-lg border border-white/20 px-4 py-2 text-sm">
+                                                {recordNew.keep}
+                                            </button>
+                                            <button onClick={confirmRecordNew} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold hover:bg-indigo-500">
+                                                {recordNew.confirm}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                                 <DonationBanner />
                             </div>
                         )}
