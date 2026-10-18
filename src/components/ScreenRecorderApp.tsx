@@ -352,11 +352,11 @@ export default function ScreenRecorderApp() {
                 </button>
             </div>
 
-            <div className="container mx-auto px-4 py-20 relative z-10">
+            <div className="container mx-auto px-4 py-12 md:py-20 relative z-10">
 
                 {/* Header */}
-                <header className="text-center mb-16 animate-fade-in">
-                    <div className="inline-flex items-center justify-center p-3 bg-white/5 rounded-2xl mb-6 border border-white/10 backdrop-blur-sm shadow-xl">
+                <header className="text-center mb-8 md:mb-16 animate-fade-in">
+                    <div className="inline-flex items-center justify-center p-3 bg-white/5 rounded-2xl mb-4 md:mb-6 border border-white/10 backdrop-blur-sm shadow-xl">
                         <Monitor className="w-8 h-8 text-indigo-400 mr-2" />
                         <span className="text-xl font-bold tracking-tight flex items-center">
                             Private Screen Recorder
@@ -365,7 +365,7 @@ export default function ScreenRecorderApp() {
                             </span>
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-6xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400 mb-6 tracking-tight"
+                    <h1 className="text-4xl md:text-6xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-indigo-400 mb-4 md:mb-6 tracking-tight"
                         dangerouslySetInnerHTML={{ __html: t.raw('title') }}
                     >
                     </h1>
@@ -375,7 +375,7 @@ export default function ScreenRecorderApp() {
                         </span>
                     </p>
 
-                    <div className="mt-6 flex items-center justify-center gap-2 text-indigo-300/80 text-sm font-medium bg-indigo-500/10 py-1.5 px-4 rounded-full border border-indigo-500/20 w-fit mx-auto animate-fade-in hover:bg-indigo-500/20 transition-colors cursor-default">
+                    <div className="mt-4 md:mt-6 flex items-center justify-center gap-2 text-indigo-300/80 text-sm font-medium bg-indigo-500/10 py-1.5 px-4 rounded-full border border-indigo-500/20 w-fit mx-auto animate-fade-in hover:bg-indigo-500/20 transition-colors cursor-default">
                         <Laptop className="w-4 h-4" />
                         {t('pc_optimized')}
                     </div>
@@ -408,10 +408,10 @@ export default function ScreenRecorderApp() {
                         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
                         {!isRecording && !mediaBlobUrl && !previewStream && (
-                            <div className="py-12 md:py-20 text-center animate-fade-in flex flex-col items-center">
+                            <div className="py-6 md:py-20 text-center animate-fade-in flex flex-col items-center">
 
                                 {/* Controls */}
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10 w-full max-w-4xl mx-auto">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-10 w-full max-w-4xl mx-auto">
                                     {/* Mic Select (Custom Dropdown) */}
                                     <div className="relative group/mic h-full">
                                         <button
@@ -616,7 +616,7 @@ export default function ScreenRecorderApp() {
                                     </div>
                                 )}
 
-                                <div className="h-px w-32 bg-white/10 mx-auto mb-10"></div>
+                                <div className="h-px w-32 bg-white/10 mx-auto mb-6 md:mb-10"></div>
 
                                 <button
                                     onClick={handleStartRecording}
