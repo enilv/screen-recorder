@@ -122,7 +122,23 @@ export default function ScreenRecorderApp() {
 
     // History & Safety
     const [history, setHistory] = useState<RecordingSession[]>([]);
+    const recordingUrlsRef = useRef<Set<string>>(new Set());
     const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+
+    // The current result and history can share a URL. Release it only after both let go.
+    useEffect(() => {
+        const retainedUrls = new Set(history.map(session => session.url));
+        if (mediaBlobUrl) retainedUrls.add(mediaBlobUrl);
+        recordingUrlsRef.current.forEach(url => {
+            if (!retainedUrls.has(url)) URL.revokeObjectURL(url);
+        });
+        recordingUrlsRef.current = retainedUrls;
+    }, [history, mediaBlobUrl]);
+
+    useEffect(() => () => {
+        recordingUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
+        recordingUrlsRef.current.clear();
+    }, []);
 
     // Auto-play preview stream - only re-assign if srcObject changed or video element changed
     useEffect(() => {
@@ -141,7 +157,7 @@ export default function ScreenRecorderApp() {
     // Warn before leaving page if there's unsaved recording data
     useEffect(() => {
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (mediaBlobUrl || isRecording || previewStream) {
+            if (mediaBlobUrl || isRecording || previewStream || history.length > 0) {
                 e.preventDefault();
                 e.returnValue = 'You have unsaved recording data. Are you sure you want to leave?';
                 return e.returnValue;
@@ -150,7 +166,7 @@ export default function ScreenRecorderApp() {
 
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [mediaBlobUrl, isRecording, previewStream]);
+    }, [mediaBlobUrl, isRecording, previewStream, history]);
 
     // Fetch Audio Devices (Initial silent check)
     const getDevices = async () => {
@@ -206,13 +222,8 @@ export default function ScreenRecorderApp() {
             };
 
             setHistory(prev => {
-                // Keep max 3 items, delete oldest URLs to free memory
-                const updated = [newSession, ...prev];
-                if (updated.length > 3) {
-                    const removed = updated.pop();
-                    if (removed) URL.revokeObjectURL(removed.url); // Memory Cleanup
-                }
-                return updated;
+                // Keep max 3 items; URL cleanup runs after the committed owner state changes.
+                return [newSession, ...prev.filter(session => session.url !== mediaBlobUrl)].slice(0, 3);
             });
         }
     }, [mediaBlobUrl]);
@@ -269,8 +280,7 @@ export default function ScreenRecorderApp() {
         resetRecording();
     };
 
-    const deleteHistoryItem = (id: string, url: string) => {
-        URL.revokeObjectURL(url);
+    const deleteHistoryItem = (id: string) => {
         setHistory(prev => prev.filter(item => item.id !== id));
     };
 
@@ -790,10 +800,7 @@ export default function ScreenRecorderApp() {
                                     Recent Recordings
                                 </h3>
                                 <button
-                                    onClick={() => {
-                                        history.forEach(h => URL.revokeObjectURL(h.url));
-                                        setHistory([]);
-                                    }}
+                                    onClick={() => setHistory([])}
                                     className="text-xs text-slate-500 hover:text-red-400 transition-colors flex items-center"
                                 >
                                     <Trash2 className="w-3 h-3 mr-1" />
@@ -817,7 +824,7 @@ export default function ScreenRecorderApp() {
                                             </div>
                                             <div className="absolute top-2 right-2">
                                                 <button
-                                                    onClick={() => deleteHistoryItem(session.id, session.url)}
+                                                    onClick={() => deleteHistoryItem(session.id)}
                                                     className="p-1 bg-black/50 text-white/50 hover:text-red-400 rounded-full hover:bg-black/80 transition-all"
                                                 >
                                                     <X className="w-3 h-3" />
