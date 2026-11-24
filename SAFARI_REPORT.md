@@ -1,5 +1,15 @@
 # Safari 화면 녹화 화질 이슈 분석 및 해결 가능성 보고서
 
+## 2026-11-24 공유 취소·재시도 검증
+
+화면 공유는 시작 한 번에 한 건만 요청합니다. 취소·권한 거부 뒤에는 앱이 자동으로 다시 요청하지 않습니다. 캡처 제약 옵션이 맞지 않으면 다음 명시적 시작에서만 기본 비디오 설정으로 요청합니다. [W3C 화면 캡처 규격](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia)을 참고했습니다. 아래의 기존 Safari 화질 검토는 별도이며 이번 확인으로 화질 문제 해결을 단정하지 않습니다.
+
+검증: 320/390px 오프라인 Chromium의 앱 UI에 합성 캔버스 스트림을 연결했습니다. 실제 화면·마이크·카메라 권한과 공개 주소는 시험하지 않았습니다.
+
+```sh
+NODE_PATH="../retro-typing-lab/node_modules:../onedaytools-app-pages/node_modules" node --test tests/cancel-capture.browser.mjs
+```
+
 ## 1. 현재 상황 요약
 - **현상**: Chrome은 고화질(4K/QHD) 녹화가 잘 되지만, Safari는 모든 표준 시도에도 불구하고 저화질(Blurry)로 녹화됨.
 - **원인**: Safari(WebKit)의 `getDisplayMedia` 구현부 버그 또는 정책으로 인해, 초기 요청 시 해상도 제약 조건이 무시되거나 강제로 다운스케일링됨.

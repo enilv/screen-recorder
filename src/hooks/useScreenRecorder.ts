@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { CanvasProcessor } from '../utils/CanvasProcessor';
 
 export type RecordingQuality = 'high' | 'medium' | 'low';
@@ -26,6 +27,8 @@ interface UseScreenRecorderReturn {
 }
 
 export const useScreenRecorder = (): UseScreenRecorderReturn => {
+    const captureText = useTranslations('Hero');
+    const basicCaptureRetryRef = useRef(false);
     const [isPreparing, setIsPreparing] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
@@ -206,68 +209,33 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
             console.log(`[ScreenRecorder] Browser detection: isSafari=${isSafari}`);
 
-            // 1. Get Screen Stream
+            // Each browser prompt needs a fresh, explicit user request. Never reopen it automatically.
+            const mediaDevices = navigator.mediaDevices;
+            if (!mediaDevices?.getDisplayMedia) {
+                releaseCapture();
+                setError(captureText('capture_unsupported'));
+                return;
+            }
+            const basic = basicCaptureRetryRef.current;
             let displayStream: MediaStream;
-
-            if (isSafari) {
-                // Safari-Specific Strategy: "Native Resolution Match"
-                // Avoids 'resizeMode' and 'displaySurface' which cause failures or downscaling
-                // Requests high 'ideal' values to encourage max logical resolution (usually 1440p on Retina)
-                try {
-                    console.log("[ScreenRecorder] Applying Safari-optimized constraints");
-                    displayStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: {
-                            // Requesting 4K ideal prompts Safari to give the max available logical resolution
-                            // without forcing a crash or downscale behavior seen with strict constraints
-                            width: { ideal: 3840 },
-                            height: { ideal: 2160 },
-                            frameRate: { ideal: 60 }
-                        },
-                        audio: true
-                    });
-                } catch (err) {
-                    console.warn("Safari high-res constraints failed, falling back to basic:", err);
-                    // Absolute fallback for Safari
-                    displayStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: true,
-                        audio: true
-                    });
+            try {
+                const video: MediaTrackConstraints = isSafari
+                    ? { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 60 } }
+                    : { displaySurface: 'monitor', width: { ideal: settings.width }, height: { ideal: settings.height }, frameRate: { ideal: 60 } };
+                displayStream = await mediaDevices.getDisplayMedia({ video: basic ? true : video, audio: true });
+                basicCaptureRetryRef.current = false;
+            } catch (requestError: unknown) {
+                const name = requestError instanceof Error ? requestError.name : '';
+                releaseCapture();
+                if (name === 'NotAllowedError') {
+                    setError(captureText('capture_cancelled'));
+                } else if (!basic && (name === 'OverconstrainedError' || name === 'TypeError')) {
+                    basicCaptureRetryRef.current = true;
+                    setError(captureText('capture_basic_retry'));
+                } else {
+                    setError(captureText('capture_failed'));
                 }
-            } else {
-                // Chrome/Edge/Firefox Strategy: "Force 4K Crispness"
-                // Uses resizeMode: "none" to prevent browser downscaling optimization
-                try {
-                    console.log("[ScreenRecorder] Applying Chrome/Standard-optimized constraints");
-                    displayStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: {
-                            displaySurface: "monitor",
-                            width: { ideal: settings.width },
-                            height: { ideal: settings.height },
-                            frameRate: { ideal: 60 },
-                            resizeMode: "none" // Key for Chrome sharpness
-                        } as any,
-                        audio: true
-                    });
-                } catch (err) {
-                    console.warn("Chrome high-quality failed, retrying standard:", err);
-                    try {
-                        displayStream = await navigator.mediaDevices.getDisplayMedia({
-                            video: {
-                                displaySurface: "monitor",
-                                width: { ideal: settings.width },
-                                height: { ideal: settings.height },
-                                frameRate: { ideal: 60 }
-                            },
-                            audio: true
-                        });
-                    } catch (retryErr) {
-                        console.warn("Standard failed, fallback to minimal:", retryErr);
-                        displayStream = await navigator.mediaDevices.getDisplayMedia({
-                            video: true,
-                            audio: true
-                        });
-                    }
-                }
+                return;
             }
 
             // Log actual stream settings for debugging
@@ -344,7 +312,9 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
             // 5. Show preview (but don't record yet!)
             if (!videoTrack || videoTrack.readyState === 'ended') {
-                throw new Error('Screen sharing ended. Please select a screen again.');
+                releaseCapture();
+                setError(captureText('capture_ended'));
+                return;
             }
             setPreviewStream(finalStream);
 
@@ -393,7 +363,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             // Handle browser "Stop sharing" button
             displayStream.getVideoTracks()[0].onended = () => {
                 if (mediaRecorderRef.current?.state === 'inactive') {
-                    setError('Screen sharing ended. Please select a screen again.');
+                    setError(captureText('capture_ended'));
                 }
                 stopRecording();
             };
@@ -401,16 +371,12 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             setIsPreparing(false);
             // Now ready for countdown, then beginRecording()
 
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Error preparing recording:", err);
             releaseCapture();
-            if (err.name === 'NotAllowedError') {
-                setError('Screen sharing was cancelled or denied. Please select a screen to record.');
-            } else {
-                setError(err.message || 'Failed to start recording. Please try again.');
-            }
+            setError(captureText('capture_failed'));
         }
-    }, [isFaceCamEnabled, faceCamStream, releaseCapture, stopRecording]);
+    }, [captureText, isFaceCamEnabled, faceCamStream, releaseCapture, stopRecording]);
 
     // Phase 2: Actually start recording
     const beginRecording = useCallback(() => {

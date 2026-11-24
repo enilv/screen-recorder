@@ -399,7 +399,7 @@ export default function ScreenRecorderApp() {
                         <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center justify-between gap-3 animate-fade-in text-sm">
                             <div className="flex items-center gap-3 text-red-200">
                                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                                <p>{error}</p>
+                                <p role="alert">{error}</p>
                             </div>
                             <button
                                 onClick={() => setShowPermissionHelp(true)}
