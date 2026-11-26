@@ -64,7 +64,7 @@
             },
             "q3": {
                 "question": "Can I record system audio?",
-                "answer": "Yes! When the permission popup appears, make sure to check the 'Share system audio' checkbox (usually located at the bottom left of the popup) before clicking 'Share'."
+                "answer": "Only if your browser shares audio from the tab, window, or screen you choose. In the sharing dialog, turn on audio sharing if that option is available. If the browser provides no audio from that source, the recording will not include it. The microphone is a separate option."
             },
             "q4": {
                 "question": "Where is my video saved?",
