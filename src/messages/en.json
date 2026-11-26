@@ -68,11 +68,11 @@
             },
             "q4": {
                 "question": "Where is my video saved?",
-                "answer": "The video is processed in your browser's memory. When you click 'Download', it is saved directly to your computer's default 'Downloads' folder as a .webm file."
+                "answer": "After recording stops, click Download. Your browser’s download settings determine where the file is saved or whether you are asked to pick a folder."
             },
             "q5": {
-                "question": "What is a .webm file? How do I open it?",
-                "answer": "WebM is a modern video format optimized for the web. It is high quality and small in size. You can play it in Chrome, Edge, or use VLC Media Player. You can also upload it directly to YouTube."
+                "question": "Is the recording saved as MP4 or WebM?",
+                "answer": "The recorder uses MP4 when your browser supports MP4 recording. Otherwise it tries WebM. Check the downloaded file’s extension (.mp4 or .webm) before opening or sharing it."
             }
         }
     },
