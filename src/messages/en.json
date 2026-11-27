@@ -56,7 +56,7 @@
             "title": "Frequently Asked Questions",
             "q1": {
                 "question": "Is this screen recorder really free?",
-                "answer": "Yes, it is completely free to use without any watermarks or time limits. Since it runs in your browser, we don't have expensive server costs to cover, allowing us to offer it for free."
+                "answer": "Yes. It’s free and adds no watermark. There’s no fixed timer, but the app keeps recording data in the open tab until you stop instead of writing directly to a file. Long recordings depend on what your browser and device can handle. For important captures, record in shorter clips and download them before closing the tab."
             },
             "q2": {
                 "question": "Why do I see a permission popup?",
@@ -78,6 +78,6 @@
     },
     "Metadata": {
         "title": "Private Screen Recorder - Free Online Tool",
-        "description": "Record screen, window, or tab directly in your browser with local processing, optional microphone/system audio, and instant download. No installation, no signup, and privacy-first capture."
+        "description": "Record a screen, window, or tab locally in your browser, then download the video after you stop. No installation or signup. Microphone is optional; system audio depends on the source and browser."
     }
 }
