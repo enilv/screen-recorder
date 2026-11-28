@@ -813,15 +813,6 @@ export default function ScreenRecorderApp() {
                                     <div key={session.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden group hover:border-indigo-500/30 transition-all">
                                         <div className="relative aspect-video bg-black/40">
                                             <video src={session.url} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" />
-                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <a
-                                                    href={session.url}
-                                                    download={`recording-${session.id}.${fileExtension}`}
-                                                    className="p-2 bg-indigo-600 rounded-full text-white shadow-lg hover:bg-indigo-500 transform scale-90 hover:scale-100 transition-all"
-                                                >
-                                                    <Download className="w-5 h-5" />
-                                                </a>
-                                            </div>
                                             <div className="absolute top-2 right-2">
                                                 <button
                                                     onClick={() => deleteHistoryItem(session.id)}
@@ -833,8 +824,17 @@ export default function ScreenRecorderApp() {
                                         </div>
                                         <div className="p-3">
                                             <div className="text-xs text-slate-400 mb-1">
-                                                {session.date.toLocaleTimeString()}
+                                                {session.date.toLocaleTimeString(locale)}
                                             </div>
+                                            <a
+                                                href={session.url}
+                                                download={`recording-${session.id}.${fileExtension}`}
+                                                className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                            >
+                                                <Download aria-hidden="true" className="h-4 w-4" />
+                                                {t('download_video')}
+                                                <span className="sr-only"> {session.date.toLocaleTimeString(locale)}</span>
+                                            </a>
                                             <div className="text-[10px] text-slate-500 flex items-center gap-1">
                                                 <AlertTriangle className="w-3 h-3 text-yellow-500/50" />
                                                 Not saved to disk yet
