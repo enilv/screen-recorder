@@ -14,6 +14,7 @@ import SEOContent from './SEOContent';
 interface RecordingSession {
     id: string;
     url: string;
+    extension: string;
     date: Date;
 }
 
@@ -218,15 +219,17 @@ export default function ScreenRecorderApp() {
             const newSession: RecordingSession = {
                 id: Date.now().toString(),
                 url: mediaBlobUrl,
+                extension: fileExtension,
                 date: new Date()
             };
 
             setHistory(prev => {
                 // Keep max 3 items; URL cleanup runs after the committed owner state changes.
-                return [newSession, ...prev.filter(session => session.url !== mediaBlobUrl)].slice(0, 3);
+                if (prev.some(session => session.url === mediaBlobUrl)) return prev;
+                return [newSession, ...prev].slice(0, 3);
             });
         }
-    }, [mediaBlobUrl]);
+    }, [mediaBlobUrl, fileExtension]);
 
     const handleStartRecording = async () => {
         if (prepareRequestRef.current || isPreparing || isRecording || previewStream || mediaBlobUrl) return;
@@ -828,7 +831,7 @@ export default function ScreenRecorderApp() {
                                             </div>
                                             <a
                                                 href={session.url}
-                                                download={`recording-${session.id}.${fileExtension}`}
+                                                download={`recording-${session.id}.${session.extension}`}
                                                 className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                             >
                                                 <Download aria-hidden="true" className="h-4 w-4" />
