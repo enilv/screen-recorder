@@ -49,10 +49,10 @@
     "SEO": {
         "intro_title": "Why use Private Screen Recorder",
         "features": {
-            "privacy_title": "100% Private & Secure",
-            "privacy_desc": "Unlike other online recorders, we don't upload your video to any server. All processing happens <strong>locally in your browser</strong>. Your data never leaves your device.",
+            "privacy_title": "Recordings stay in your browser",
+            "privacy_desc": "Recorded video and audio are processed in your browser. The recorder does not upload recording files.",
             "no_install_title": "No Installation Needed",
-            "no_install_desc": "Forget about installing heavy software or suspicious Chrome extensions. Web Screen Recorder Pro works instantly on any modern browser using native WebRTC technology."
+            "no_install_desc": "Use a desktop browser that supports screen sharing. No app or extension is needed."
         },
         "faq": {
             "title": "Frequently Asked Questions",
@@ -62,7 +62,7 @@
             },
             "q2": {
                 "question": "Why do I see a permission popup?",
-                "answer": "Browsers like Chrome and Edge require your explicit permission to share your screen for privacy reasons. You must select <strong>\"Entire Screen\"</strong> or a specific <strong>\"Window\"</strong> and click <strong>\"Allow\"</strong> to start recording."
+                "answer": "Your browser needs permission to capture your screen. In the sharing dialog, choose the browser tab, window, or screen you want to record, depending on the options available."
             },
             "q3": {
                 "question": "Can I record system audio?",
