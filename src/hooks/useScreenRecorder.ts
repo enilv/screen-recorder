@@ -349,11 +349,15 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
             mediaRecorder.onstop = () => {
                 if (mediaRecorderRef.current !== mediaRecorder) return;
-                // Determine extension based on mimeType
+                const blob = new Blob(chunksRef.current, { type: mimeType });
+                if (blob.size === 0) {
+                    releaseCapture();
+                    setError(captureText('capture_empty'));
+                    return;
+                }
+
                 const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
                 setFileExtension(ext);
-
-                const blob = new Blob(chunksRef.current, { type: mimeType });
                 const url = URL.createObjectURL(blob);
                 setMediaBlobUrl(url);
 

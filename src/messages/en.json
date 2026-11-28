@@ -9,6 +9,7 @@
         "capture_basic_retry": "These capture settings could not be used. Select Start Recording again to try the default settings.",
         "capture_failed": "Could not prepare screen recording. Select Start Recording to try again.",
         "capture_ended": "Screen sharing ended. Select a screen to record again.",
+        "capture_empty": "No video data was recorded, so no file was created. Select Start Recording to try again.",
         "capture_unsupported": "Screen sharing is not available here. Open this page in a desktop browser that supports screen sharing.",
         "mac_shortcut": "⌘+^+S to Start",
         "win_shortcut": "Ctrl+Alt+S to Start",
