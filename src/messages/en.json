@@ -70,7 +70,7 @@
             },
             "q4": {
                 "question": "Where is my video saved?",
-                "answer": "After recording stops, click Download. Your browser’s download settings determine where the file is saved or whether you are asked to pick a folder."
+                "answer": "After recording stops, click Download. Your browser’s download settings determine where the file is saved or whether you are asked to pick a folder. The tab temporarily keeps up to three recent recordings. Refreshing or closing the tab clears the list but does not delete files you already downloaded."
             },
             "q5": {
                 "question": "Is the recording saved as MP4 or WebM?",
