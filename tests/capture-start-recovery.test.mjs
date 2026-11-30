@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const app = readFileSync(new URL('../src/components/ScreenRecorderApp.tsx', import.meta.url), 'utf8');
+const hookSource = readFileSync(new URL('../src/hooks/useScreenRecorder.ts', import.meta.url), 'utf8');
+const hookCode = ts.transpileModule(hookSource, { compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS
+} }).outputText;
+const start = app.match(/const handleStartRecording = async \(\) => \{([\s\S]+?)\n    \};/)?.[1];
+const countdownSection = app.split('// Countdown effect - when it hits 0, begin actual recording', 2)[1];
+const countdown = countdownSection?.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[countdown, beginRecording, previewStream\]\);/)?.[1];
+assert.ok(start && countdown && app.includes('onClick={handleStartRecording}') && app.includes('onClick={stopRecording}'));
+assert.ok(app.includes("t('start_recording')") && app.includes('role="alert"') && app.includes('href={mediaBlobUrl}'));
+
+function makeHost(locale, fault) {
+    const { Hero } = JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'));
+    const slots = [], displays = [], processed = [], attempts = [], outputs = [];
+    let cursor = 0, count = 0, faultMode = fault;
+    const track = () => ({
+        readyState:'live', stops:0, getSettings:()=>({width:96,height:64,frameRate:25}),
+        stop(){ this.readyState='ended'; this.stops++; }
+    });
+    const stream = item => ({
+        item, getVideoTracks:()=>[item], getAudioTracks:()=>[], getTracks:()=>[item], addTrack(){ assert.fail('no synthetic audio expected'); }
+    });
+    class Canvas {
+        setWebcamStream(){ assert.fail('no synthetic camera expected'); }
+        async startProcessing() { const value=track(); processed.push(value); return stream(value); }
+        stopProcessing(){}
+    }
+    class Recorder {
+        static isTypeSupported(type){ return type === 'video/mp4'; }
+        constructor(source){ this.source=source; this.state='inactive'; }
+        start() {
+            attempts.push(this);
+            if(faultMode) { faultMode=null; throw new DOMException('synthetic start failure','NotSupportedError'); }
+            this.state='recording';
+        }
+        stop() {
+            this.state='inactive';
+            this.ondataavailable({ data:new Blob([new Uint8Array([1,2,3,4])],{type:'video/mp4'}) });
+            this.onstop();
+        }
+    }
+    const react = {
+        useRef(initial){ const id=cursor++; return slots[id] ??= {current:initial}; },
+        useState(initial){ const id=cursor++; if(!(id in slots)) slots[id]=initial;
+            return [slots[id],value=>{ slots[id]=typeof value==='function' ? value(slots[id]) : value; }]; },
+        useCallback(fn){ return fn; },
+    };
+    const context = {
+        exports:{}, console:{log(){},warn(){},error(){}}, Blob, MediaRecorder:Recorder,
+        navigator:{userAgent:'QA Test Chromium',mediaDevices:{
+            async getDisplayMedia(){ const value=track(); displays.push(value); return stream(value); },
+            async getUserMedia(){ assert.fail('private microphone/camera must never open'); },
+        }},
+        URL:{createObjectURL(blob){ outputs.push(blob); return `blob:synthetic-${outputs.length}`; }},
+        require(name){
+            if(name==='react') return react;
+            if(name==='next-intl') return {useTranslations:()=>key=>Hero[key]};
+            if(name.endsWith('CanvasProcessor')) return {CanvasProcessor:Canvas};
+            assert.fail(`Unexpected import ${name}`);
+        },
+    };
+    vm.runInNewContext(hookCode, context);
+    function render(){ cursor=0; return context.exports.useScreenRecorder(); }
+    async function clickStart() {
+        const state=render();
+        const button={...state,selectedMic:'none',recordingQuality:'low',customBitrate:0,
+            prepareRequestRef:{current:false}};
+        count++;
+        await vm.runInNewContext(`(async()=>{${start}})()`,button);
+    }
+    function finishCountdown(){
+        const state=render();
+        vm.runInNewContext(`(function(){${countdown}})()`,{
+            ...state,countdown:0,setCountdown(value){ assert.equal(value,null); }
+        });
+    }
+    return {
+        Hero,displays,processed,attempts,outputs,render,clickStart,finishCountdown,
+        stop:()=>render().stopRecording(), clickCount:()=>count,
+    };
+}
+
+for (const locale of ['ko','en','ja','zh']) {
+    test(`${locale}: rejected start closes the prepared streams and enables exactly one manual retry`,async()=>{
+        const h=makeHost(locale,'rejected');
+        await h.clickStart();
+        assert.equal(h.attempts.length,0);
+        assert.ok(h.render().previewStream && !h.render().isRecording && h.displays[0].readyState==='live');
+        assert.doesNotThrow(()=>h.finishCountdown(),'the real countdown action must not throw out of React');
+        assert.equal(h.attempts.length,1);
+        assert.equal(h.render().error,h.Hero.capture_failed);
+        assert.deepEqual([h.displays[0].stops,h.processed[0].stops],[1,1]);
+        assert.ok(!h.render().previewStream && !h.render().isPreparing && !h.render().isRecording &&
+            !h.render().mediaBlobUrl && h.outputs.length===0);
+        h.finishCountdown(); // A late countdown for the released preview cannot request another capture.
+        assert.equal(h.displays.length,1);
+        assert.equal(h.attempts.length,1);
+        await h.clickStart();
+        assert.equal(h.clickCount(),2);
+        h.finishCountdown();
+        assert.equal(h.attempts.length,2);
+        assert.equal(h.render().error,null);
+        assert.equal(h.render().isRecording,true);
+        h.stop();
+        assert.equal(h.render().fileExtension,'mp4');
+        assert.equal(h.render().mediaBlobUrl,'blob:synthetic-1');
+        assert.equal(h.outputs[0].size,4);
+        assert.deepEqual([h.displays[1].stops,h.processed[1].stops],[1,1]);
+    });
+}
+
+test('if sharing silently ends before count zero, identify the ended source and release the preview',async()=>{
+    const h=makeHost('en','ended');
+    await h.clickStart();
+    h.displays[0].readyState='ended'; // DOM ended callback has not reached React yet.
+    assert.doesNotThrow(()=>h.finishCountdown());
+    assert.equal(h.render().error,h.Hero.capture_ended);
+    assert.equal(h.attempts.length,0,'an ended screen is never handed to the recorder');
+    assert.ok(!h.render().previewStream && !h.render().mediaBlobUrl);
+    assert.equal(h.processed[0].stops,1);
+    assert.equal(h.displays.length,1);
+});

@@ -384,12 +384,29 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
     // Phase 2: Actually start recording
     const beginRecording = useCallback(() => {
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'inactive') {
-            mediaRecorderRef.current.start(1000);
-            startedRecorderRef.current = mediaRecorderRef.current;
-            setIsRecording(true);
+        const recorder = mediaRecorderRef.current;
+        if (!recorder || recorder.state !== 'inactive' || startedRecorderRef.current === recorder) return;
+
+        const sharedVideo = displayStreamRef.current?.getVideoTracks()[0];
+        const abandonPreview = (reason: 'capture_ended' | 'capture_failed') => {
+            releaseCapture();
+            chunksRef.current = [];
+            setError(captureText(reason));
+        };
+        // Sharing can end between the preview and the final countdown tick.
+        if (sharedVideo?.readyState !== 'live') {
+            abandonPreview('capture_ended');
+            return;
         }
-    }, []);
+        try {
+            recorder.start(1000);
+        } catch {
+            abandonPreview(sharedVideo.readyState === 'live' ? 'capture_failed' : 'capture_ended');
+            return;
+        }
+        startedRecorderRef.current = recorder;
+        setIsRecording(true);
+    }, [captureText, releaseCapture]);
 
     const pauseRecording = useCallback(() => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
