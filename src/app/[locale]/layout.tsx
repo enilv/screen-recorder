@@ -4,6 +4,10 @@ import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import React from 'react';
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import '../globals.css';
+
+const inter = Inter({ subsets: ['latin'] });
 
 export function generateStaticParams() {
     return routing.locales.map((locale) => ({ locale }));
@@ -61,19 +65,23 @@ export default async function LocaleLayout({
     const messages = await getMessages();
 
     return (
-        <NextIntlClientProvider messages={messages}>
-            {children}
-            <footer className="w-full border-t border-white/10 bg-black/70 px-4 py-5 text-center text-xs text-white/60">
-                <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                    <a href="https://www.1daytools.com/privacy" className="hover:text-white transition-colors">Privacy</a>
-                    <span className="text-white/30">|</span>
-                    <a href="https://www.1daytools.com/terms" className="hover:text-white transition-colors">Terms</a>
-                    <span className="text-white/30">|</span>
-                    <a href="https://www.1daytools.com/about" className="hover:text-white transition-colors">About</a>
-                    <span className="text-white/30">|</span>
-                    <a href="mailto:contact@1daytools.com" className="hover:text-white transition-colors">Contact</a>
-                </div>
-            </footer>
-        </NextIntlClientProvider>
+        <html lang={locale} suppressHydrationWarning>
+            <body className={inter.className}>
+                <NextIntlClientProvider messages={messages}>
+                    {children}
+                    <footer className="w-full border-t border-white/10 bg-black/70 px-4 py-5 text-center text-xs text-white/60">
+                        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                            <a href="https://www.1daytools.com/privacy" className="hover:text-white transition-colors">Privacy</a>
+                            <span className="text-white/30">|</span>
+                            <a href="https://www.1daytools.com/terms" className="hover:text-white transition-colors">Terms</a>
+                            <span className="text-white/30">|</span>
+                            <a href="https://www.1daytools.com/about" className="hover:text-white transition-colors">About</a>
+                            <span className="text-white/30">|</span>
+                            <a href="mailto:contact@1daytools.com" className="hover:text-white transition-colors">Contact</a>
+                        </div>
+                    </footer>
+                </NextIntlClientProvider>
+            </body>
+        </html>
     );
 }
