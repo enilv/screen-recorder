@@ -15,7 +15,7 @@ const countdown = countdownSection?.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[
 assert.ok(start && countdown && app.includes('onClick={handleStartRecording}') && app.includes('onClick={stopRecording}'));
 assert.ok(app.includes("t('start_recording')") && app.includes('role="alert"') && app.includes('href={mediaBlobUrl}'));
 
-function makeHost(locale, fault) {
+function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpected private microphone/camera request")) {
     const { Hero } = JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'));
     const slots = [], displays = [], processed = [], attempts = [], outputs = [];
     let cursor = 0, count = 0, faultMode = fault;
@@ -27,7 +27,7 @@ function makeHost(locale, fault) {
         item, getVideoTracks:()=>[item], getAudioTracks:()=>[], getTracks:()=>[item], addTrack(){ assert.fail('no synthetic audio expected'); }
     });
     class Canvas {
-        setWebcamStream(){ assert.fail('no synthetic camera expected'); }
+        setWebcamStream(){}
         async startProcessing() { const value=track(); processed.push(value); return stream(value); }
         stopProcessing(){}
     }
@@ -55,7 +55,7 @@ function makeHost(locale, fault) {
         exports:{}, console:{log(){},warn(){},error(){}}, Blob, MediaRecorder:Recorder,
         navigator:{userAgent:'QA Test Chromium',mediaDevices:{
             async getDisplayMedia(){ const value=track(); displays.push(value); return stream(value); },
-            async getUserMedia(){ assert.fail('private microphone/camera must never open'); },
+            getUserMedia,
         }},
         URL:{createObjectURL(blob){ outputs.push(blob); return `blob:synthetic-${outputs.length}`; }},
         require(name){
@@ -126,3 +126,45 @@ test('if sharing silently ends before count zero, identify the ended source and 
     assert.equal(h.processed[0].stops,1);
     assert.equal(h.displays.length,1);
 });
+
+for (const [kind, method, state] of [
+    ['microphone', 'toggleMic', 'isMicEnabled'],
+    ['camera', 'toggleFaceCam', 'isFaceCamEnabled'],
+]) {
+    test(`a late ${kind} grant after Stop releases only its own stream`, async () => {
+        const pending = [];
+        const h = makeHost('en', null, () => new Promise(resolve => pending.push(resolve)));
+        await h.clickStart();
+        const late = h.render()[method]();
+        h.stop();
+        await h.clickStart();
+        const fresh = h.render()[method]();
+        const signal = () => ({stops:0, stop(){ this.stops++; }});
+        const current = signal(), stale = signal();
+        pending[1]({getTracks:()=>[current]});
+        await fresh;
+        assert.equal(h.render()[state],true);
+        pending[0]({getTracks:()=>[stale]});
+        await late;
+        assert.equal(stale.stops,1);
+        assert.equal(current.stops,0);
+        assert.equal(h.render()[state],true);
+        h.stop();
+        assert.equal(current.stops,1);
+    });
+    test(`a late ${kind} denial cannot put an error into the next preview`, async () => {
+        let deny;
+        const h = makeHost('en', null, () => new Promise((_, reject) => { deny = reject; }));
+        await h.clickStart();
+        const late = h.render()[method]();
+        h.stop();
+        await h.clickStart();
+        deny(new DOMException('synthetic permission denied','NotAllowedError'));
+        await late;
+        assert.equal(h.render().error,null);
+        assert.equal(h.render()[state],false);
+        assert.ok(h.render().previewStream);
+        h.stop();
+    });
+
+}

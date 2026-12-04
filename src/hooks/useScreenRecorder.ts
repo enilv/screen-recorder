@@ -53,9 +53,14 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const processedStreamRef = useRef<MediaStream | null>(null);
     const micStreamRef = useRef<MediaStream | null>(null);
     const faceCamStreamRef = useRef<MediaStream | null>(null);
+    const micRequestRef = useRef(0);
+    const cameraRequestRef = useRef(0);
 
     // A prepared recorder is inactive, so its tracks need an explicit release path.
     const releaseCapture = useCallback(() => {
+        // Permission prompts can complete long after this preview or recording has ended.
+        micRequestRef.current++;
+        cameraRequestRef.current++;
         displayStreamRef.current?.getVideoTracks().forEach(track => { track.onended = null; });
         canvasProcessorRef.current?.stopProcessing();
         const tracks = new Set<MediaStreamTrack>();
@@ -99,6 +104,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
     // Toggle Mic
     const toggleMic = useCallback(async () => {
+        const request = ++micRequestRef.current;
         if (isMicEnabled) {
             // Case 1: Mic works, just turn it off (Mute)
             if (micStreamRef.current) {
@@ -124,6 +130,10 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                         autoGainControl: true
                     }
                 });
+                if (request !== micRequestRef.current) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
                 micStreamRef.current = stream;
 
                 // If we are already recording/preparing, we need to inject this new stream into the AudioContext
@@ -139,6 +149,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
                 setIsMicEnabled(true);
             } catch (err) {
+                if (request !== micRequestRef.current) return;
                 console.error("Failed to enable Mic:", err);
                 setError("Could not access microphone. Please check permissions.");
                 setIsMicEnabled(false);
@@ -148,6 +159,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
     // Toggle Face Cam
     const toggleFaceCam = useCallback(async () => {
+        const request = ++cameraRequestRef.current;
         if (isFaceCamEnabled) {
             // Turn Off
             setIsFaceCamEnabled(false);
@@ -163,13 +175,18 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             // Turn On
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                if (request !== cameraRequestRef.current) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
                 faceCamStreamRef.current = stream;
                 setFaceCamStream(stream);
                 setIsFaceCamEnabled(true);
                 if (canvasProcessorRef.current) {
                     canvasProcessorRef.current.setWebcamStream(stream);
                 }
-            } catch (err: any) {
+            } catch (err: unknown) {
+                if (request !== cameraRequestRef.current) return;
                 console.error("Failed to enable Face Cam:", err);
                 setError("Could not access camera. Please check permissions.");
                 // Ensure state is off
