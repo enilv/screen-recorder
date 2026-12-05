@@ -635,13 +635,17 @@ export default function ScreenRecorderApp() {
                                     onClick={handleStartRecording}
                                     disabled={isPreparing}
                                     aria-busy={isPreparing}
+                                    aria-describedby="capture-scope-note"
                                     className="disabled:opacity-60 disabled:cursor-wait group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all bg-indigo-600 rounded-full hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 focus:ring-offset-slate-900 shadow-lg shadow-indigo-600/30 active:scale-95"
                                 >
                                     <span className="absolute inset-0 w-full h-full -mt-1 rounded-full opacity-40 bg-gradient-to-g from-indigo-500 via-indigo-600 to-indigo-700 animate-pulse"></span>
                                     <Play className="w-6 h-6 mr-2 fill-current" />
                                     {isPreparing ? (preparingLabel[locale] || preparingLabel.en) : t('start_recording')}
                                 </button>
-                                <div className="mt-6 text-sm text-slate-500 flex flex-col items-center gap-1">
+                                <p id="capture-scope-note" className="mt-4 mx-auto max-w-lg text-sm leading-relaxed text-slate-300">
+                                    {tUsage('step2_desc')}
+                                </p>
+                                <div className="mt-3 text-sm text-slate-500 flex flex-col items-center gap-1">
                                     <span>{t('privacy_notice')}</span>
                                     <span className="text-xs text-slate-600 font-mono bg-white/5 px-2 py-0.5 rounded border border-white/5">
                                         {isMac ? t('mac_shortcut') : t('win_shortcut')}

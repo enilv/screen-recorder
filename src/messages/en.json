@@ -23,8 +23,8 @@
         "step1_title": "Click \"Start Recording\"",
         "step1_desc": "Select your Microphone and Camera if needed, then click start.",
         "step2_badge": "Important",
-        "step2_title": "Select Window & Allow",
-        "step2_desc": "A system popup will appear. Select \"Entire Screen\" and check \"Share System Audio\".",
+        "step2_title": "Choose what to share",
+        "step2_desc": "Share only the tab, window, or whole screen you need. To include system audio, turn on audio sharing if the picker offers it.",
         "step3_title": "Record & Download",
         "step3_desc": "Capture your content, stop recording, and save the video instantly.",
         "privacy_note": "Privacy Notice: All processing happens locally in your browser.<br />Video data is never sent to our servers."

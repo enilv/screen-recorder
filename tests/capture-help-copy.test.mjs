@@ -17,3 +17,16 @@ for (const [language, [desktop, sharing, tab, recorded]] of Object.entries(expec
         assert.ok(SEO.features.privacy_desc.includes(recorded));
     });
 }
+
+const usageExpectations = {
+    ko: ['탭', '창', '전체 화면', '필요하다면', '옵션이 보일 때만'],
+    en: ['tab', 'window', 'whole screen', 'To include system audio', 'if the picker offers it'],
+    ja: ['タブ', 'ウィンドウ', '画面全体', '必要な場合', '表示されたとき'],
+    zh: ['标签页', '窗口', '整个屏幕', '如果也要录制', '有音频共享选项时'],
+};
+for (const [language, terms] of Object.entries(usageExpectations)) {
+    test(language + ' visible steps do not require exposing the whole screen or sharing audio', () => {
+        const { Usage } = JSON.parse(readFileSync(new URL('../src/messages/' + language + '.json', import.meta.url), 'utf8'));
+        for (const term of terms) assert.ok(Usage.step2_desc.includes(term), term);
+    });
+}
