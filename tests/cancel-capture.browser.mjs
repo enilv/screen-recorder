@@ -90,3 +90,65 @@ for (const [locale,width] of [['ko',320],['en',390],['ja',320],['zh',390]]) {
     } finally {await context.close();}
   });
 }
+
+test('offline screen recording produces a video after stopping and allows starting over',async()=>{
+  const messages=JSON.parse(readFileSync(new URL('../src/messages/en.json',import.meta.url),'utf8'));
+  const context=await browser.newContext({offline:true,viewport:{width:768,height:820}});
+  try {
+    const page=await context.newPage();
+    await page.setContent('<div id="fixture"></div>');
+    await page.evaluate(messages=>{
+      window.fixture={locale:'en',messages};
+      Object.defineProperty(window,'localStorage',{value:{
+        getItem:key=>key==='recorder_countdown_duration'?'1':null,setItem:()=>{},removeItem:()=>{}
+      }});
+      Object.defineProperty(navigator,'mediaDevices',{value:{
+        enumerateDevices:async()=>[],
+        getDisplayMedia:async()=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=80; canvas.height=60;
+          const paint=canvas.getContext('2d');
+          const stream=canvas.captureStream(0);
+          const [track]=stream.getVideoTracks();
+          window.testTrack=track;
+          let n=0;
+          const timer=setInterval(()=>{
+            if(track.readyState==='ended'){clearInterval(timer);return;}
+            paint.fillStyle=n++%2?'red':'blue';
+            paint.fillRect(0,0,80,60);
+            track.requestFrame();
+          },40);
+          return stream;
+        }
+      }});
+    },messages);
+    await page.addStyleTag({content:css});
+    await page.addScriptTag({content:script});
+    const start=page.getByRole('button',{name:messages.Hero.start_recording,exact:true});
+    await start.click();
+    const stop=page.getByTitle('Stop Recording',{exact:true});
+    await stop.waitFor({timeout:6000});
+    // Allow enough frames for the actual browser encoder, not a stub recorder.
+    await page.waitForTimeout(400);
+    await stop.click();
+    const saved=page.getByRole('link',{name:'Download Video',exact:true});
+    await saved.waitFor({timeout:5000});
+    const file=await saved.evaluate(async link=>{
+      const blob=await (await fetch(link.href)).blob();
+      return {type:blob.type,size:blob.size,name:link.download};
+    });
+    assert.ok(file.size>0);
+    assert.match(file.type,/^video\/(mp4|webm)/);
+    assert.ok(file.name.endsWith(file.type.includes('mp4')?'.mp4':'.webm'));
+    assert.equal(await page.evaluate(()=>window.testTrack.readyState),'ended');
+    await page.getByRole('button',{name:'Record New',exact:true}).click();
+    const confirm=page.getByRole('alertdialog');
+    await confirm.waitFor();
+    await confirm.getByRole('button').first().click();
+    assert.equal(await saved.isVisible(),true);
+    await page.getByRole('button',{name:'Record New',exact:true}).click();
+    await confirm.getByRole('button').last().click();
+    await start.waitFor();
+    assert.equal(await saved.count(),0);
+  } finally {await context.close();}
+});
