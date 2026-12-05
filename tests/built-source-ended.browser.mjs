@@ -10,7 +10,7 @@ const prefix = '/web-screen-recorder';
 const origin = 'https://recorder-fixture.invalid';
 const staticRoot = resolve('.next/static');
 
-test('built recorder finalizes a video download when the shared source ends', { timeout: 20000 }, async () => {
+for (const settings of ['valid', 'blocked', 'malformed']) test(`built recorder finalizes a video download: ${settings} settings`, { timeout: 20000 }, async () => {
   const browser = await chromium.launch({ headless: true, channel: process.env.RECORDER_BROWSER_CHANNEL || undefined });
   try {
     const context = await browser.newContext({ offline: true, viewport: { width: 768, height: 820 } });
@@ -27,8 +27,15 @@ test('built recorder finalizes a video download when the shared source ends', { 
       }
       return route.fulfill({ status: 404, body: '' });
     });
-    await context.addInitScript(() => {
-      localStorage.setItem('recorder_countdown_duration', '1');
+    await context.addInitScript((settings) => {
+      if (settings === 'blocked') {
+        Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('fixture storage disabled', 'SecurityError'); } });
+      } else if (settings === 'malformed') {
+        localStorage.setItem('recorder_countdown_duration', '2oops');
+        localStorage.setItem('recorder_bitrate', '-1');
+      } else {
+        localStorage.setItem('recorder_countdown_duration', '1');
+      }
       window.captureCount = 0;
       Object.defineProperty(navigator, 'mediaDevices', { value: {
         enumerateDevices: async () => [],
@@ -51,13 +58,18 @@ test('built recorder finalizes a video download when the shared source ends', { 
           return stream;
         },
       } });
-    });
+    }, settings);
 
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + prefix + '/en');
-    await page.getByRole('button', { name: 'Start Recording', exact: true }).click();
+    const seconds = settings === 'valid' ? 1 : 3;
+    await page.getByRole('button', { name: `${seconds}초 카운트`, exact: true }).waitFor({ timeout: 4500 });
+    if (settings !== 'valid') {
+      await page.getByRole('button', { name: 'Auto Bitrate', exact: true }).waitFor({ timeout: 4500 });
+    }
+    await page.getByRole('button', { name: 'Start Recording', exact: true }).click({ timeout: 4500 });
     await page.getByTitle('Stop Recording', { exact: true }).waitFor({ timeout: 7000 });
     // Use a real canvas stream and the stock MediaRecorder. Only emulate the OS's
     // "stop sharing" boundary: calling MediaStreamTrack.stop() normally emits no event.
@@ -76,6 +88,9 @@ test('built recorder finalizes a video download when the shared source ends', { 
     assert.match(recorded.type, /^video\/(mp4|webm)/);
     assert.ok(recorded.filename.endsWith(recorded.type.includes('mp4') ? '.mp4' : '.webm'));
     assert.deepEqual(await page.evaluate(() => [window.captureCount, window.fixtureTrack.readyState]), [1, 'ended']);
+    if (settings === 'malformed') {
+      assert.deepEqual(await page.evaluate(() => [localStorage.getItem('recorder_countdown_duration'), localStorage.getItem('recorder_bitrate')]), ['2oops', '-1']);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

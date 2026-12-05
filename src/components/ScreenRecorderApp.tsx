@@ -18,6 +18,28 @@ interface RecordingSession {
     date: Date;
 }
 
+const qualityChoices = ['high', 'medium', 'low'] as const;
+type Quality = typeof qualityChoices[number];
+const bitrates = [
+    { label: 'Auto (Recommended)', value: null },
+    { label: '15 Mbps (High)', value: 15000000 },
+    { label: '10 Mbps (Good)', value: 10000000 },
+    { label: '5 Mbps (Standard)', value: 5000000 },
+    { label: '2.5 Mbps (Low)', value: 2500000 },
+] as const;
+
+function readPreference(key: string): string | null {
+    try { return window.localStorage.getItem(key); }
+    catch { return null; }
+}
+
+function savePreference(key: string, value: string | null) {
+    try {
+        if (value === null) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, value);
+    } catch { /* Settings still apply in this tab when browser storage is unavailable. */ }
+}
+
 export default function ScreenRecorderApp() {
     const t = useTranslations('Hero');
     const locale = useLocale();
@@ -66,60 +88,24 @@ export default function ScreenRecorderApp() {
     const [isMac, setIsMac] = useState(false);
     const [isSafari, setIsSafari] = useState(false);
 
-    // Initialize Quality from LocalStorage or default to 'high'
-    // We need to be careful with localStorage access during SSR
-    const [recordingQuality, setRecordingQuality] = useState<'high' | 'medium' | 'low'>('high');
+    const [recordingQuality, setRecordingQuality] = useState<Quality>('high');
     const [customBitrate, setCustomBitrate] = useState<number | null>(null);
+    const [showPermissionHelp, setShowPermissionHelp] = useState(false);
+    const [countdown, setCountdown] = useState<number | null>(null);
+    const [countdownDuration, setCountdownDuration] = useState(3);
 
     useEffect(() => {
         setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
         setIsSafari(/^((?!chrome|android).)*safari/i.test(navigator.userAgent));
 
-        const saved = localStorage.getItem('recorder_quality');
-        if (saved === 'medium' || saved === 'low') {
-            setRecordingQuality(saved);
-        }
-
-        const savedBitrate = localStorage.getItem('recorder_bitrate');
-        if (savedBitrate) {
-            setCustomBitrate(parseInt(savedBitrate, 10));
-        }
+        const saved = readPreference('recorder_quality');
+        if (saved === 'medium' || saved === 'low') setRecordingQuality(saved);
+        const storedBitrate = readPreference('recorder_bitrate');
+        const bitrate = bitrates.find(option => String(option.value) === storedBitrate);
+        if (bitrate?.value != null) setCustomBitrate(bitrate.value);
+        const duration = readPreference('recorder_countdown_duration');
+        if (duration && /^(?:[1-9]|10)$/.test(duration)) setCountdownDuration(Number(duration));
     }, []);
-
-    // Save Quality & Bitrate to LocalStorage
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('recorder_quality', recordingQuality);
-            if (customBitrate) {
-                localStorage.setItem('recorder_bitrate', customBitrate.toString());
-            } else {
-                localStorage.removeItem('recorder_bitrate');
-            }
-        }
-    }, [recordingQuality, customBitrate]);
-
-    const [showPermissionHelp, setShowPermissionHelp] = useState(false);
-
-    // Countdown state
-    const [countdown, setCountdown] = useState<number | null>(null);
-
-    // Countdown duration setting (1-10 seconds)
-    const [countdownDuration, setCountdownDuration] = useState<number>(3);
-
-    useEffect(() => {
-        const saved = localStorage.getItem('recorder_countdown_duration');
-        if (saved) {
-            const parsed = parseInt(saved, 10);
-            if (parsed >= 1 && parsed <= 10) setCountdownDuration(parsed);
-        }
-    }, []);
-
-    // Save countdown duration to localStorage
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('recorder_countdown_duration', countdownDuration.toString());
-        }
-    }, [countdownDuration]);
 
     // History & Safety
     const [history, setHistory] = useState<RecordingSession[]>([]);
@@ -177,7 +163,7 @@ export default function ScreenRecorderApp() {
             setAudioDevices(mics);
 
             // Restore saved mic or set default
-            const savedMic = localStorage.getItem('recorder_mic');
+            const savedMic = readPreference('recorder_mic');
             const savedMicExists = mics.some(m => m.deviceId === savedMic);
 
             // Don't override if user already selected something in this session (unless it's initial load)
@@ -463,7 +449,7 @@ export default function ScreenRecorderApp() {
                                                     <div
                                                         onClick={() => {
                                                             setSelectedMic('none');
-                                                            localStorage.setItem('recorder_mic', 'none');
+                                                            savePreference('recorder_mic', 'none');
                                                             setIsMicDropdownOpen(false);
                                                         }}
                                                         className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap ${selectedMic === 'none' ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
@@ -475,7 +461,7 @@ export default function ScreenRecorderApp() {
                                                             key={device.deviceId}
                                                             onClick={() => {
                                                                 setSelectedMic(device.deviceId);
-                                                                localStorage.setItem('recorder_mic', device.deviceId);
+                                                                savePreference('recorder_mic', device.deviceId);
                                                                 setIsMicDropdownOpen(false);
                                                             }}
                                                             className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 ${selectedMic === device.deviceId ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
@@ -521,13 +507,13 @@ export default function ScreenRecorderApp() {
                                             <>
                                                 <div className="fixed inset-0 z-40" onClick={() => setIsQualityDropdownOpen(false)}></div>
                                                 <div className="absolute top-full right-0 mt-2 w-full bg-slate-800 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden ring-1 ring-black/5">
-                                                    {['high', 'medium', 'low'].map((q) => (
+                                                    {qualityChoices.map((q) => (
                                                         <div
                                                             key={q}
-                                                            onClick={() => { setRecordingQuality(q as any); setIsQualityDropdownOpen(false); }}
+                                                            onClick={() => { setRecordingQuality(q); savePreference('recorder_quality', q); setIsQualityDropdownOpen(false); }}
                                                             className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${recordingQuality === q ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
                                                         >
-                                                            {getQualityLabel(q as any)}
+                                                            {getQualityLabel(q)}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -559,16 +545,10 @@ export default function ScreenRecorderApp() {
                                             <>
                                                 <div className="fixed inset-0 z-40" onClick={() => setIsBitrateDropdownOpen(false)}></div>
                                                 <div className="absolute top-full right-0 mt-2 w-full bg-slate-800 border border-white/10 rounded-xl shadow-xl z-50 overflow-hidden ring-1 ring-black/5 max-h-60 overflow-y-auto">
-                                                    {[
-                                                        { label: 'Auto (Recommended)', value: null },
-                                                        { label: '15 Mbps (High)', value: 15000000 },
-                                                        { label: '10 Mbps (Good)', value: 10000000 },
-                                                        { label: '5 Mbps (Standard)', value: 5000000 },
-                                                        { label: '2.5 Mbps (Low)', value: 2500000 }
-                                                    ].map((option) => (
+                                                    {bitrates.map((option) => (
                                                         <div
                                                             key={option.label}
-                                                            onClick={() => { setCustomBitrate(option.value); setIsBitrateDropdownOpen(false); }}
+                                                            onClick={() => { setCustomBitrate(option.value); savePreference('recorder_bitrate', option.value?.toString() ?? null); setIsBitrateDropdownOpen(false); }}
                                                             className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${customBitrate === option.value ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
                                                         >
                                                             {option.label}
@@ -604,7 +584,7 @@ export default function ScreenRecorderApp() {
                                                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                                                         <div
                                                             key={n}
-                                                            onClick={() => { setCountdownDuration(n); setIsCountdownDropdownOpen(false); }}
+                                                            onClick={() => { setCountdownDuration(n); savePreference('recorder_countdown_duration', String(n)); setIsCountdownDropdownOpen(false); }}
                                                             className={`px-4 py-3 text-sm cursor-pointer hover:bg-white/5 whitespace-nowrap border-t border-white/5 first:border-0 ${countdownDuration === n ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-300'}`}
                                                         >
                                                             {n}초
