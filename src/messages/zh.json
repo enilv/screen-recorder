@@ -11,6 +11,8 @@
         "capture_ended": "屏幕共享已结束。要重新录制，请再次选择屏幕。",
         "download_video": "下载视频",
         "capture_empty": "没有录制到视频数据，因此未生成文件。请点击开始录制重试。",
+        "capture_interrupted_partial": "录制意外中断。下载前请先确认已录制的片段能否播放。",
+        "capture_interrupted_empty": "录制意外中断，没有可保存的视频。请点击开始录制重试。",
         "capture_unsupported": "此环境无法启动屏幕共享。请在支持屏幕共享的桌面浏览器中打开此页面。",
         "mac_shortcut": "按 ⌘+^+S 开始",
         "win_shortcut": "按 Ctrl+Alt+S 开始",

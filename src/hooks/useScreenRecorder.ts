@@ -353,9 +353,23 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                 videoBitsPerSecond: finalBitrate
             });
             mediaRecorderRef.current = mediaRecorder;
+            let interrupted = false;
+            let mustDiscard = false;
+
+            mediaRecorder.onerror = (event) => {
+                if (mediaRecorderRef.current !== mediaRecorder) return;
+                // The recorder reports the error before its last dataavailable and stop.
+                interrupted = true;
+                const cause = 'error' in event ? event.error : undefined;
+                if (cause instanceof DOMException && cause.name === 'SecurityError') {
+                    // An isolation change invalidates the recording. Do not offer the buffered data.
+                    mustDiscard = true;
+                    chunksRef.current = [];
+                }
+            };
 
             mediaRecorder.ondataavailable = (event) => {
-                if (mediaRecorderRef.current !== mediaRecorder) return;
+                if (mediaRecorderRef.current !== mediaRecorder || mustDiscard) return;
                 if (event.data.size > 0) {
                     console.log(`[ScreenRecorder] chunk available: ${event.data.size} bytes`);
                     chunksRef.current.push(event.data);
@@ -367,9 +381,10 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             mediaRecorder.onstop = () => {
                 if (mediaRecorderRef.current !== mediaRecorder) return;
                 const blob = new Blob(chunksRef.current, { type: mimeType });
+                chunksRef.current = [];
                 if (blob.size === 0) {
                     releaseCapture();
-                    setError(captureText('capture_empty'));
+                    setError(captureText(interrupted ? 'capture_interrupted_empty' : 'capture_empty'));
                     return;
                 }
 
@@ -377,6 +392,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                 setFileExtension(ext);
                 const url = URL.createObjectURL(blob);
                 setMediaBlobUrl(url);
+                if (interrupted) setError(captureText('capture_interrupted_partial'));
 
                 releaseCapture();
             };

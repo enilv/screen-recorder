@@ -55,7 +55,7 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
         useCallback(fn){ return fn; },
     };
     const context = {
-        exports:{}, console:{log(){},warn(){},error(){}}, Blob, MediaRecorder:Recorder,
+        exports:{}, console:{log(){},warn(){},error(){}}, Blob, DOMException, MediaRecorder:Recorder,
         navigator:{userAgent:'QA Test Chromium',mediaDevices:{
             async getDisplayMedia(){ const value=track(); displays.push(value); return stream(value); },
             getUserMedia,
@@ -200,4 +200,53 @@ test('a queued event for the retired display does not stop the next recording', 
     assert.equal(h.outputs.length, 1);
     h.stop();
     assert.equal(h.outputs.length, 2);
+});
+
+for (const locale of ['ko','en','ja','zh']) {
+    for (const hasData of [false, true]) {
+        test(`${locale}: a recorder interruption with ${hasData ? 'partial data' : 'no data'} ends cleanly and offers a fresh start`, async () => {
+            const h = makeHost(locale, null);
+            await h.clickStart();
+            h.finishCountdown();
+            const first = h.attempts[0];
+            assert.equal(h.render().isRecording, true);
+            first.state = 'inactive';
+            const lateError = first.onerror;
+            first.onerror?.({ error: new DOMException('synthetic internal failure', 'UnknownError') });
+            if (hasData) first.deliverStop();
+            else first.onstop();
+            const reason = hasData ? 'capture_interrupted_partial' : 'capture_interrupted_empty';
+            assert.equal(typeof h.render().error, 'string');
+            assert.equal(h.render().error, h.Hero[reason]);
+            assert.equal(h.render().isRecording, false);
+            assert.equal(h.outputs.length, Number(hasData));
+            if (hasData) assert.equal(h.render().mediaBlobUrl, 'blob:synthetic-1');
+            assert.deepEqual([h.displays[0].stops, h.processed[0].stops], [1, 1]);
+            assert.equal(h.clickCount(), 1, 'never retry permissions without an explicit click');
+
+            h.render().resetRecording();
+            await h.clickStart();
+            h.finishCountdown();
+            lateError?.({ error: new DOMException('stale failure', 'UnknownError') });
+            assert.equal(h.render().error, null);
+            assert.equal(h.render().isRecording, true);
+            h.stop();
+            assert.equal(h.outputs.length, Number(hasData) + 1);
+        });
+    }
+}
+
+test('browser isolation errors never publish prior or late recording data', async () => {
+    const h = makeHost('en', null);
+    await h.clickStart();
+    h.finishCountdown();
+    const recorder = h.attempts[0];
+    recorder.ondataavailable({data: new Blob(['prior synthetic bytes'])});
+    recorder.state = 'inactive';
+    recorder.onerror({error: new DOMException('isolation changed', 'SecurityError')});
+    recorder.deliverStop();
+    assert.equal(h.outputs.length, 0);
+    assert.equal(h.render().mediaBlobUrl, null);
+    assert.equal(h.render().error, h.Hero.capture_interrupted_empty);
+    assert.deepEqual([h.displays[0].stops,h.processed[0].stops],[1,1]);
 });
