@@ -15,7 +15,7 @@ const countdown = countdownSection?.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[
 assert.ok(start && countdown && app.includes('onClick={handleStartRecording}') && app.includes('onClick={stopRecording}'));
 assert.ok(app.includes("t('start_recording')") && app.includes('role="alert"') && app.includes('href={mediaBlobUrl}'));
 
-function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpected private microphone/camera request")) {
+function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpected private microphone/camera request"), deferStop = false) {
     const { Hero } = JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'));
     const slots = [], displays = [], processed = [], attempts = [], outputs = [];
     let cursor = 0, count = 0, faultMode = fault;
@@ -41,6 +41,9 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
         }
         stop() {
             this.state='inactive';
+            if (!deferStop) this.deliverStop();
+        }
+        deliverStop() {
             this.ondataavailable({ data:new Blob([new Uint8Array([1,2,3,4])],{type:'video/mp4'}) });
             this.onstop();
         }
@@ -168,3 +171,33 @@ for (const [kind, method, state] of [
     });
 
 }
+
+test('browser ending capture during recorder finalization leaves the video and no spurious error', async () => {
+    const h = makeHost('en', null, undefined, true);
+    await h.clickStart();
+    h.finishCountdown();
+    const stopSharing = h.displays[0].onended;
+    h.stop();
+    stopSharing();
+    h.attempts[0].deliverStop();
+    assert.equal(h.outputs.length, 1);
+    assert.equal(h.render().error, null);
+    assert.equal(h.render().mediaBlobUrl, 'blob:synthetic-1');
+});
+
+test('a queued event for the retired display does not stop the next recording', async () => {
+    const h = makeHost('en', null);
+    await h.clickStart();
+    h.finishCountdown();
+    const staleStopSharing = h.displays[0].onended;
+    h.stop();
+    h.render().resetRecording();
+    await h.clickStart();
+    h.finishCountdown();
+    staleStopSharing();
+    assert.equal(h.attempts[1].state, 'recording');
+    assert.equal(h.render().error, null);
+    assert.equal(h.outputs.length, 1);
+    h.stop();
+    assert.equal(h.outputs.length, 2);
+});

@@ -382,8 +382,10 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             };
 
             // Handle browser "Stop sharing" button
-            displayStream.getVideoTracks()[0].onended = () => {
-                if (mediaRecorderRef.current?.state === 'inactive') {
+            videoTrack.onended = () => {
+                // A queued browser event belongs only to the capture that registered it.
+                if (displayStreamRef.current !== displayStream || mediaRecorderRef.current !== mediaRecorder) return;
+                if (mediaRecorder.state === 'inactive' && startedRecorderRef.current !== mediaRecorder) {
                     setError(captureText('capture_ended'));
                 }
                 stopRecording();
