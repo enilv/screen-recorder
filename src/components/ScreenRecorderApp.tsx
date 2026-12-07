@@ -162,20 +162,10 @@ export default function ScreenRecorderApp() {
             const mics = devices.filter(device => device.kind === 'audioinput');
             setAudioDevices(mics);
 
-            // Restore saved mic or set default
+            // A late device lookup must not override a choice made while it was pending.
             const savedMic = readPreference('recorder_mic');
-            const savedMicExists = mics.some(m => m.deviceId === savedMic);
-
-            // Don't override if user already selected something in this session (unless it's initial load)
-            // Actually, we can just check if selectedMic is empty (initial state)
-            if (!selectedMic) {
-                if (savedMic && savedMicExists) {
-                    setSelectedMic(savedMic);
-                } else {
-                    // Default to None (User must explicitly select mic)
-                    setSelectedMic('none');
-                }
-            }
+            const initialMic = savedMic && mics.some(m => m.deviceId === savedMic) ? savedMic : 'none';
+            setSelectedMic(current => current || initialMic);
         } catch (err) {
             console.warn("Could not fetch devices", err);
         }
