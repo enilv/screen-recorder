@@ -338,3 +338,31 @@ test('unmount closes the prepared screen and a preselected microphone arriving l
     assert.equal(h.render().previewStream,null);
     assert.equal(h.outputs.length,0);
 });
+
+test('stopping sharing while the microphone prompt waits releases the preview and lets the start call finish', {timeout:1000}, async () => {
+    let finishMic;
+    let entered;
+    const asking = new Promise(resolve => { entered = resolve; });
+    const h = makeHost('en', null, () => {
+        entered();
+        return new Promise(resolve => { finishMic = resolve; });
+    });
+    const pending = h.clickStart('synthetic-mic');
+    await asking;
+    const display = h.displays[0];
+    assert.equal(typeof display.onended, 'function', 'the selected display is already watched');
+    display.onended();
+    await pending;
+    assert.equal(h.render().isPreparing, false);
+    assert.equal(h.render().previewStream, null);
+    assert.equal(h.render().error, h.Hero.capture_ended);
+    assert.equal(h.processed[0].stops, 1);
+    const microphone = { stops: 0, stop() { this.stops += 1; } };
+    finishMic({ getTracks: () => [microphone] });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(microphone.stops, 1);
+    assert.equal(h.render().isMicEnabled, false);
+    await h.clickStart();
+    assert.ok(h.render().previewStream);
+    h.stop();
+});

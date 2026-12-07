@@ -284,6 +284,21 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             }
 
             displayStreamRef.current = displayStream;
+            if (videoTrack?.readyState !== 'live') {
+                releaseCapture();
+                setError(captureText('capture_ended'));
+                return;
+            }
+            // Sharing can end before a permission prompt or preview preparation returns.
+            let endPreparation: () => void = () => {};
+            const preparationEnded = new Promise<null>(resolve => { endPreparation = () => resolve(null); });
+            videoTrack.onended = () => {
+                if (!isCurrent() || displayStreamRef.current !== displayStream) return;
+                releaseCapture();
+                setError(captureText('capture_ended'));
+                endPreparation();
+            };
+
 
             // 2. Process through canvas for watermark (now async - waits for video to be ready)
             // Uses actual video dimensions to preserve aspect ratio
@@ -307,14 +322,20 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             let micStream: MediaStream | null = null;
             if (micId && micId !== 'none') {
                 try {
-                    micStream = await navigator.mediaDevices.getUserMedia({
+                    const permission = navigator.mediaDevices.getUserMedia({
                         audio: {
                             deviceId: micId ? { exact: micId } : undefined,
                             echoCancellation: true,
                             noiseSuppression: true,
                             autoGainControl: true
                         }
+                    }).then(stream => {
+                        if (isCurrent()) return stream;
+                        stream.getTracks().forEach(track => track.stop());
+                        return null;
                     });
+                    micStream = await Promise.race([permission, preparationEnded]);
+                    if (!micStream) return;
                     if (!isCurrent()) {
                         micStream.getTracks().forEach(track => track.stop());
                         return;
@@ -359,7 +380,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             }
 
             // 5. Show preview (but don't record yet!)
-            if (!videoTrack || videoTrack.readyState === 'ended') {
+            if (displayStream.getVideoTracks()[0]?.readyState !== 'live') {
                 releaseCapture();
                 setError(captureText('capture_ended'));
                 return;
