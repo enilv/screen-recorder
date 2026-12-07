@@ -270,3 +270,24 @@ test('a denied preselected microphone stays off and can be retried without stopp
     h.stop();
     assert.equal(h.outputs.length, 1);
 });
+
+for (const [chunkType, recorderType, expectedType, extension] of [
+    ['video/webm;codecs=vp8', 'video/mp4', 'video/webm;codecs=vp8', 'webm'],
+    ['', 'video/webm;codecs=vp9', 'video/webm;codecs=vp9', 'webm'],
+    ['application/octet-stream', '', 'video/mp4', 'mp4'],
+]) {
+    test(`download extension follows the recording output: ${chunkType || recorderType || 'default'}`, async () => {
+        const h = makeHost('en', null, undefined, true);
+        await h.clickStart();
+        h.finishCountdown();
+        const recorder = h.attempts[0];
+        recorder.mimeType = recorderType;
+        h.stop();
+        recorder.ondataavailable({data: new Blob([], {type: 'video/mp4'})});
+        recorder.ondataavailable({data: new Blob(['video'], {type: chunkType})});
+        recorder.onstop();
+        assert.equal(h.outputs.length, 1);
+        assert.equal(h.outputs[0].type, expectedType);
+        assert.equal(h.render().fileExtension, extension);
+    });
+}

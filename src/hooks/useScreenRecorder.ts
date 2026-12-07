@@ -381,7 +381,12 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
             mediaRecorder.onstop = () => {
                 if (mediaRecorderRef.current !== mediaRecorder) return;
-                const blob = new Blob(chunksRef.current, { type: mimeType });
+                // Use the container the browser emitted, not just the type requested at setup.
+                const isVideoContainer = (type: string) => /^video\/(mp4|webm)(?:\s*;|$)/i.test(type);
+                const recordedType = chunksRef.current.find(chunk => isVideoContainer(chunk.type))?.type;
+                const outputType = recordedType ??
+                    (isVideoContainer(mediaRecorder.mimeType) ? mediaRecorder.mimeType : mimeType);
+                const blob = new Blob(chunksRef.current, { type: outputType });
                 chunksRef.current = [];
                 if (blob.size === 0) {
                     releaseCapture();
@@ -389,7 +394,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                     return;
                 }
 
-                const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                const ext = /^video\/mp4(?:\s*;|$)/i.test(outputType) ? 'mp4' : 'webm';
                 setFileExtension(ext);
                 const url = URL.createObjectURL(blob);
                 setMediaBlobUrl(url);
