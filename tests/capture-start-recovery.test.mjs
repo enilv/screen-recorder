@@ -70,9 +70,9 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
     };
     vm.runInNewContext(hookCode, context);
     function render(){ cursor=0; return context.exports.useScreenRecorder(); }
-    async function clickStart() {
+    async function clickStart(selectedMic = 'none') {
         const state=render();
-        const button={...state,selectedMic:'none',recordingQuality:'low',customBitrate:0,
+        const button={...state,selectedMic,recordingQuality:'low',customBitrate:0,
             prepareRequestRef:{current:false}};
         count++;
         await vm.runInNewContext(`(async()=>{${start}})()`,button);
@@ -249,4 +249,24 @@ test('browser isolation errors never publish prior or late recording data', asyn
     assert.equal(h.render().mediaBlobUrl, null);
     assert.equal(h.render().error, h.Hero.capture_interrupted_empty);
     assert.deepEqual([h.displays[0].stops,h.processed[0].stops],[1,1]);
+});
+
+test('a denied preselected microphone stays off and can be retried without stopping the screen preview', async () => {
+    let attempts = 0;
+    const denied = async () => {
+        attempts++;
+        throw new DOMException('microphone was not granted','NotAllowedError');
+    };
+    const h = makeHost('ko', null, denied);
+    await h.clickStart('fixture-mic');
+    assert.equal(attempts, 1);
+    assert.ok(h.render().previewStream);
+    assert.equal(h.render().isMicEnabled, false, 'requested mic does not mean an enabled mic');
+    await h.render().toggleMic();
+    assert.equal(attempts, 2, 'first tap retries permission instead of muting a missing mic');
+    assert.equal(h.render().isMicEnabled, false);
+    assert.ok(h.render().previewStream);
+    h.finishCountdown();
+    h.stop();
+    assert.equal(h.outputs.length, 1);
 });

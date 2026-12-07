@@ -201,8 +201,8 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             setError(null);
             setMediaBlobUrl(null);
             setIsPreparing(true);
-            // Default mic state based on selection
-            setIsMicEnabled(!!micId && micId !== 'none');
+            // A preselected microphone is only active after an audio track is granted.
+            setIsMicEnabled(false);
 
             chunksRef.current = [];
 
@@ -291,6 +291,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                         }
                     });
                     micStreamRef.current = micStream;
+                    setIsMicEnabled(micStream.getAudioTracks().some(track => track.readyState === 'live' && track.enabled));
                 } catch (e) {
                     console.warn("Mic permission denied or failed:", e);
                 }
