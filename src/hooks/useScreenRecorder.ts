@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { CanvasProcessor } from '../utils/CanvasProcessor';
 
@@ -53,12 +53,14 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const processedStreamRef = useRef<MediaStream | null>(null);
     const micStreamRef = useRef<MediaStream | null>(null);
     const faceCamStreamRef = useRef<MediaStream | null>(null);
+    const captureRevisionRef = useRef(0);
     const micRequestRef = useRef(0);
     const cameraRequestRef = useRef(0);
 
     // A prepared recorder is inactive, so its tracks need an explicit release path.
-    const releaseCapture = useCallback(() => {
+    const releaseCapture = useCallback((updateUI = true) => {
         // Permission prompts can complete long after this preview or recording has ended.
+        captureRevisionRef.current++;
         micRequestRef.current++;
         cameraRequestRef.current++;
         displayStreamRef.current?.getVideoTracks().forEach(track => { track.onended = null; });
@@ -80,14 +82,26 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
         faceCamStreamRef.current = null;
         mediaRecorderRef.current = null;
         startedRecorderRef.current = null;
-        setFaceCamStream(null);
-        setIsFaceCamEnabled(false);
-        setIsMicEnabled(false);
-        setPreviewStream(null);
-        setIsRecording(false);
-        setIsPaused(false);
-        setIsPreparing(false);
+        if (updateUI) {
+            setFaceCamStream(null);
+            setIsFaceCamEnabled(false);
+            setIsMicEnabled(false);
+            setPreviewStream(null);
+            setIsRecording(false);
+            setIsPaused(false);
+            setIsPreparing(false);
+        }
     }, []);
+
+    useEffect(() => () => {
+        const recorder = mediaRecorderRef.current;
+        releaseCapture(false);
+        chunksRef.current = [];
+        // The old recorder no longer owns any UI or download.
+        if (recorder && recorder.state !== 'inactive') {
+            try { recorder.stop(); } catch { /* Its source might already have ended. */ }
+        }
+    }, [releaseCapture]);
 
     const stopRecording = useCallback(() => {
         const recorder = mediaRecorderRef.current;
@@ -197,6 +211,8 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
     // Phase 1: Prepare everything but don't start recording yet
     const prepareRecording = useCallback(async (micId?: string, quality: RecordingQuality = 'high', bitrate?: number) => {
+        const revision = ++captureRevisionRef.current;
+        const isCurrent = () => revision === captureRevisionRef.current;
         try {
             setError(null);
             setMediaBlobUrl(null);
@@ -240,8 +256,13 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                     ? { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 60 } }
                     : { displaySurface: 'monitor', width: { ideal: settings.width }, height: { ideal: settings.height }, frameRate: { ideal: 60 } };
                 displayStream = await mediaDevices.getDisplayMedia({ video: basic ? true : video, audio: true });
+                if (!isCurrent()) {
+                    displayStream.getTracks().forEach(track => track.stop());
+                    return;
+                }
                 basicCaptureRetryRef.current = false;
             } catch (requestError: unknown) {
+                if (!isCurrent()) return;
                 const name = requestError instanceof Error ? requestError.name : '';
                 releaseCapture();
                 if (name === 'NotAllowedError') {
@@ -267,6 +288,10 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             // 2. Process through canvas for watermark (now async - waits for video to be ready)
             // Uses actual video dimensions to preserve aspect ratio
             const processedStream = await canvasProcessorRef.current!.startProcessing(displayStream);
+            if (!isCurrent()) {
+                processedStream.getTracks().forEach(track => track.stop());
+                return;
+            }
 
             // Re-apply webcam stream if it was lost during restart (though it shouldn't be)
             if (isFaceCamEnabled && faceCamStream) {
@@ -290,9 +315,14 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
                             autoGainControl: true
                         }
                     });
+                    if (!isCurrent()) {
+                        micStream.getTracks().forEach(track => track.stop());
+                        return;
+                    }
                     micStreamRef.current = micStream;
                     setIsMicEnabled(micStream.getAudioTracks().some(track => track.readyState === 'live' && track.enabled));
                 } catch (e) {
+                    if (!isCurrent()) return;
                     console.warn("Mic permission denied or failed:", e);
                 }
             }
@@ -417,6 +447,7 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
             // Now ready for countdown, then beginRecording()
 
         } catch (err: unknown) {
+            if (!isCurrent()) return;
             console.error("Error preparing recording:", err);
             releaseCapture();
             setError(captureText('capture_failed'));

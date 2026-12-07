@@ -15,10 +15,10 @@ const countdown = countdownSection?.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[
 assert.ok(start && countdown && app.includes('onClick={handleStartRecording}') && app.includes('onClick={stopRecording}'));
 assert.ok(app.includes("t('start_recording')") && app.includes('role="alert"') && app.includes('href={mediaBlobUrl}'));
 
-function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpected private microphone/camera request"), deferStop = false) {
+function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpected private microphone/camera request"), deferStop = false, waitForDisplay = async () => {}) {
     const { Hero } = JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'));
     const slots = [], displays = [], processed = [], attempts = [], outputs = [];
-    let cursor = 0, count = 0, faultMode = fault;
+    let cursor = 0, count = 0, faultMode = fault, cleanup;
     const track = () => ({
         readyState:'live', stops:0, getSettings:()=>({width:96,height:64,frameRate:25}),
         stop(){ this.readyState='ended'; this.stops++; }
@@ -53,11 +53,12 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
         useState(initial){ const id=cursor++; if(!(id in slots)) slots[id]=initial;
             return [slots[id],value=>{ slots[id]=typeof value==='function' ? value(slots[id]) : value; }]; },
         useCallback(fn){ return fn; },
+        useEffect(fn){ cleanup ??= fn(); },
     };
     const context = {
         exports:{}, console:{log(){},warn(){},error(){}}, Blob, DOMException, MediaRecorder:Recorder,
         navigator:{userAgent:'QA Test Chromium',mediaDevices:{
-            async getDisplayMedia(){ const value=track(); displays.push(value); return stream(value); },
+            async getDisplayMedia(){ const value=track(); displays.push(value); await waitForDisplay(); return stream(value); },
             getUserMedia,
         }},
         URL:{createObjectURL(blob){ outputs.push(blob); return `blob:synthetic-${outputs.length}`; }},
@@ -85,7 +86,7 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
     }
     return {
         Hero,displays,processed,attempts,outputs,render,clickStart,finishCountdown,
-        stop:()=>render().stopRecording(), clickCount:()=>count,
+        stop:()=>render().stopRecording(), clickCount:()=>count, unmount:()=>cleanup?.(),
     };
 }
 
@@ -291,3 +292,49 @@ for (const [chunkType, recorderType, expectedType, extension] of [
         assert.equal(h.render().fileExtension, extension);
     });
 }
+
+test('unmount stops an active capture without publishing a result from its late stop callback', async () => {
+    const h=makeHost('en', null, undefined, true);
+    await h.clickStart();
+    h.finishCountdown();
+    h.unmount();
+    assert.deepEqual([h.displays[0].stops,h.processed[0].stops],[1,1]);
+    assert.equal(h.attempts[0].state,'inactive');
+    h.attempts[0].deliverStop();
+    assert.equal(h.outputs.length,0);
+});
+
+test('unmount while choosing a display stops permission granted later without preparing a preview', async () => {
+    let resolve;
+    const waiting = new Promise(done=>{resolve=done;});
+    const h=makeHost('en',null,undefined,true,()=>waiting);
+    const preparing=h.clickStart();
+    assert.equal(h.displays.length,1);
+    h.unmount();
+    resolve();
+    await preparing;
+    assert.equal(h.displays[0].stops,1);
+    assert.equal(h.processed.length,0);
+    assert.equal(h.outputs.length,0);
+    assert.equal(h.render().previewStream,null);
+});
+
+test('unmount closes the prepared screen and a preselected microphone arriving later', async () => {
+    let grant;
+    const requested = new Promise(resolve => {
+        grant = resolve;
+    });
+    let observed;
+    const micPrompt = new Promise(resolve => { observed = resolve; });
+    const h=makeHost('en',null,()=>{observed();return requested;},true);
+    const preparing=h.clickStart('mic-fixture');
+    await micPrompt;
+    h.unmount();
+    assert.deepEqual([h.displays[0].stops,h.processed[0].stops],[1,1]);
+    const mic={stops:0,stop(){this.stops++;}};
+    grant({getTracks:()=>[mic],getAudioTracks:()=>[mic]});
+    await preparing;
+    assert.equal(mic.stops,1);
+    assert.equal(h.render().previewStream,null);
+    assert.equal(h.outputs.length,0);
+});
