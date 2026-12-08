@@ -1,5 +1,5 @@
-# 공통 기획·검수 진입점
+# Web Screen Recorder 작업 지침
 
-<!-- product-first-review:common:start -->
-기획·구현·검수의 최상위 방향과 짧은 기록은 [공통 정본의 상품성 우선 검수](/Users/leejunghyo/Documents/Project_Idea_Lab/PROJECT_EXECUTION_GUIDE.md#상품성-우선-검수)를 따른다. 프로젝트별 상세 사실·사용자 승인 범위·필수 정책/출시 계약은 이 문서와 기존 정본을 유지한다.
-<!-- product-first-review:common:end -->
+> **먼저 (2026-12-08 사용자 확정):** 사용자의 지금 요청이 이 문서와 STATUS·HANDOFF·작업판 등 모든 기록보다 우선한다. 문서에 보류·조건부·배정 전 금지가 남아 있어도 요청받았으면 진행한다. 막히면 같은 보고를 반복하지 말고 사용자에게 바로 짧게 묻는다. 확인은 빌드·테스트·실행으로 하고 검증 기록 문서를 새로 만들지 않는다. push·공개 배포·심사 제출·외부 계정 변경·영구 삭제만 먼저 묻는다. 공통 기준: /Users/leejunghyo/Documents/Project_Idea_Lab/PROJECT_EXECUTION_GUIDE.md
+
+- README를 먼저 보고, 독립 프로젝트로 다룬다. 의미 있는 변경은 해당 파일만 한국어로 로컬 커밋한다.
