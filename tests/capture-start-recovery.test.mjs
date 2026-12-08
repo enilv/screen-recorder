@@ -366,3 +366,24 @@ test('stopping sharing while the microphone prompt waits releases the preview an
     assert.ok(h.render().previewStream);
     h.stop();
 });
+
+for (const action of ["stopRecording", "resetRecording"]) {
+    test(`a synchronous browser stop failure still releases tracks on ${action}`, async () => {
+        const h = makeHost("en", null);
+        await h.clickStart();
+        h.finishCountdown();
+        const old = h.attempts[0];
+        old.stop = () => { throw new DOMException("synthetic stop failure", "InvalidStateError"); };
+        assert.doesNotThrow(() => h.render()[action]());
+        assert.deepEqual([h.displays[0].stops, h.processed[0].stops], [1, 1]);
+        assert.equal(h.render().previewStream, null);
+        assert.equal(h.render().isRecording, false);
+        assert.equal(h.render().error, action === "stopRecording" ? h.Hero.capture_interrupted_empty : null);
+        old.deliverStop();
+        assert.equal(h.outputs.length, 0);
+        await h.clickStart();
+        h.finishCountdown();
+        h.stop();
+        assert.equal(h.outputs.length, 1);
+    });
+}

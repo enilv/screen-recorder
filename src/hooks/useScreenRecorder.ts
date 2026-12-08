@@ -106,7 +106,14 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
     const stopRecording = useCallback(() => {
         const recorder = mediaRecorderRef.current;
         if (recorder && recorder.state !== 'inactive') {
-            recorder.stop();
+            try {
+                recorder.stop();
+            } catch {
+                // The browser refused to finalize. End the capture and don't offer an incomplete file.
+                releaseCapture();
+                chunksRef.current = [];
+                setError(captureText('capture_interrupted_empty'));
+            }
         } else if (recorder && startedRecorderRef.current === recorder) {
             // stop() queues onstop; a second click must not discard its final chunks.
             return;
@@ -517,8 +524,9 @@ export const useScreenRecorder = (): UseScreenRecorderReturn => {
 
     const resetRecording = useCallback(() => {
         // Stop everything if still running
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            mediaRecorderRef.current.stop();
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== 'inactive') {
+            try { recorder.stop(); } catch { /* Reset still stops every source below. */ }
         }
         releaseCapture();
         setMediaBlobUrl(null);
