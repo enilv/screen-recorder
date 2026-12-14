@@ -43,7 +43,10 @@ export function makeRecorderClass({ supported = ['video/webm;codecs=vp9', 'video
 }
 
 export class FakeAudioContext {
-    constructor() { this.state = 'running'; this.sources = 0; }
+    static instances = [];
+    static initialState = 'running';
+    constructor() { this.state = FakeAudioContext.initialState; this.sources = 0; this.resumed = 0; FakeAudioContext.instances.push(this); }
+    resume() { this.resumed++; this.state = 'running'; return Promise.resolve(); }
     createMediaStreamDestination() { return { stream: new FakeStream([new FakeTrack('audio')]) }; }
     createMediaStreamSource() { this.sources++; return { connect: node => node }; }
     createGain() { return { gain: { value: 1 }, connect: node => node }; }

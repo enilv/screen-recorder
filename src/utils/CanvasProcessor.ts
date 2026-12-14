@@ -1,8 +1,11 @@
+import { startFrameTicker, type FrameTicker } from '../../packages/screen-recorder/src/frame-ticker.ts';
+
 export class CanvasProcessor {
     private canvas: HTMLCanvasElement;
     private ctx: CanvasRenderingContext2D;
     private video: HTMLVideoElement;
-    private animationFrameId: number | null = null;
+    // Worker-driven frames keep recording when this tab is in the background.
+    private ticker: FrameTicker | null = null;
     private processingSession = 0;
     private cancelPendingStart: (() => void) | null = null;
     private watermarkText = "1daytools.com";
@@ -114,7 +117,8 @@ export class CanvasProcessor {
                             onEnded();
                             return;
                         }
-                        this.processFrame();
+                        this.ticker?.stop();
+                        this.ticker = startFrameTicker(60, this.processFrame);
                         finish();
                     })
                     .catch(error => finish(error));
@@ -177,7 +181,6 @@ export class CanvasProcessor {
             this.drawWatermark();
         }
 
-        this.animationFrameId = requestAnimationFrame(this.processFrame);
     };
 
     private drawWebcam() {
@@ -263,10 +266,8 @@ export class CanvasProcessor {
     stopProcessing() {
         this.processingSession += 1;
         this.cancelPendingStart?.();
-        if (this.animationFrameId !== null) {
-            cancelAnimationFrame(this.animationFrameId);
-            this.animationFrameId = null;
-        }
+        this.ticker?.stop();
+        this.ticker = null;
 
         this.video.pause();
         this.video.srcObject = null;

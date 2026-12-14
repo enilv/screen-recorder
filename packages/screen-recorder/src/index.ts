@@ -10,6 +10,8 @@ export type {
 export { CanvasCompositor } from './compositor.ts';
 export type { Compositor, CompositorOptions, Corner, WatermarkOptions, WebcamOverlayOptions } from './compositor.ts';
 export { ScreenRecorderError } from './errors.ts';
+export { startFrameTicker } from './frame-ticker.ts';
+export type { FrameTicker } from './frame-ticker.ts';
 export type { ScreenRecorderErrorCode } from './errors.ts';
 export { buildDisplayVideoConstraints, isSafariUserAgent, QUALITY_PRESETS } from './constraints.ts';
 export type { RecordingQuality } from './constraints.ts';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ScreenRecorder, pickMimeType, extensionFor, buildDisplayVideoConstraints, isSafariUserAgent } from '../dist/index.js';
-import { FakeStream, FakeTrack, domError, makeEnvironment, makeRecorderClass } from './fakes.mjs';
+import { FakeAudioContext, FakeStream, FakeTrack, domError, makeEnvironment, makeRecorderClass } from './fakes.mjs';
 
 const SAFARI_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
 const CHROME_UA = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -172,6 +172,7 @@ test('prepare() during a recording is refused', async () => {
     recorder.start();
     await assert.rejects(recorder.prepare(), { code: 'busy' });
     assert.equal(recorder.getSnapshot().state, 'recording');
+    assert.equal(recorder.getSnapshot().error, null, 'the running recording is not reported as failed');
 });
 
 test('webcam stream goes to the compositor and is released on reset', async () => {
@@ -207,4 +208,52 @@ test('displayConstraints replaces the default capture constraints', async () => 
     });
     await recorder.prepare({ quality: 'low' });
     assert.deepEqual(calls.display[0].video, { width: { ideal: 3840 }, height: { ideal: 720 } });
+});
+
+test('a microphone turned on during a recording without audio is still recorded', async () => {
+    const display = new FakeStream([new FakeTrack('video')]); // No system audio.
+    const { env } = makeEnvironment({ display });
+    const recorder = new ScreenRecorder({ environment: env });
+    await recorder.prepare({ systemAudio: false });
+    const stream = recorder.getSnapshot().previewStream;
+    assert.equal(stream.getAudioTracks().length, 1, 'the recorder gets an audio track up front');
+    recorder.start();
+    const ctx = FakeAudioContext.instances.at(-1);
+    assert.equal(ctx.sources, 0);
+    await recorder.setMicrophoneEnabled(true);
+    assert.equal(ctx.sources, 1, 'the new microphone joins the running mix');
+    assert.equal(recorder.getSnapshot().micEnabled, true);
+});
+
+test('a suspended audio context is resumed so the recording is not silent', async () => {
+    FakeAudioContext.initialState = 'suspended';
+    try {
+        const { env } = makeEnvironment();
+        const recorder = new ScreenRecorder({ environment: env });
+        await recorder.prepare();
+        const ctx = FakeAudioContext.instances.at(-1);
+        assert.equal(ctx.resumed, 1);
+        assert.equal(ctx.state, 'running');
+    } finally {
+        FakeAudioContext.initialState = 'running';
+    }
+});
+
+test('a replaced microphone stream is released', async () => {
+    const { env } = makeEnvironment();
+    const recorder = new ScreenRecorder({ environment: env });
+    await recorder.prepare({ microphone: true });
+    // Simulate the microphone device going away, then turning it back on.
+    const micTracks = [];
+    env.mediaDevices.getUserMedia = async () => {
+        const s = new FakeStream([new FakeTrack('audio')]);
+        micTracks.push(s.getTracks()[0]);
+        return s;
+    };
+    const oldMic = recorder['micStream'];
+    oldMic.getTracks().forEach(t => { t.readyState = 'ended'; });
+    await recorder.setMicrophoneEnabled(false);
+    await recorder.setMicrophoneEnabled(true);
+    assert.equal(micTracks.length, 1);
+    assert.ok(oldMic.getTracks().every(t => t.readyState === 'ended'));
 });

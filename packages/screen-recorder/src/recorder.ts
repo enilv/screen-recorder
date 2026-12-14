@@ -83,6 +83,11 @@ function browserEnvironment(): RecorderEnvironment {
     };
 }
 
+// A context created after an await may start suspended (autoplay policy), which records silence.
+function resumeAudio(ctx: AudioContext): void {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => { });
+}
+
 function stopTracks(stream: MediaStream | null | undefined): void {
     stream?.getTracks().forEach(track => track.stop());
 }
@@ -150,7 +155,8 @@ export class ScreenRecorder {
     async prepare(options: PrepareOptions = {}): Promise<boolean> {
         const state = this.snapshot.state;
         if (state === 'recording' || state === 'paused' || state === 'stopping') {
-            throw this.fail('busy');
+            // Reject without touching the snapshot: the running recording is fine.
+            throw new ScreenRecorderError('busy');
         }
         if (this.recorder || this.displayStream) this.releaseCapture(false);
 
@@ -253,14 +259,16 @@ export class ScreenRecorder {
                 }
             }
 
-            // 3. Mix system audio and microphone into one track.
+            // 3. Mix system audio and microphone into one track. The mix exists even with no
+            // source yet, so a microphone turned on during recording is still recorded.
             let finalStream = composed;
             const hasSystemAudio = composed.getAudioTracks().length > 0;
-            if ((mic || hasSystemAudio) && env.AudioContext) {
+            if (env.AudioContext) {
                 const ctx = new env.AudioContext();
                 const destination = ctx.createMediaStreamDestination();
                 this.audioContext = ctx;
                 this.audioDestination = destination;
+                resumeAudio(ctx);
                 if (hasSystemAudio) ctx.createMediaStreamSource(composed).connect(ctx.createGain()).connect(destination);
                 if (mic && mic.getAudioTracks().length > 0) ctx.createMediaStreamSource(mic).connect(ctx.createGain()).connect(destination);
                 const mixed = destination.stream.getAudioTracks()[0];
@@ -376,9 +384,11 @@ export class ScreenRecorder {
                 stopTracks(stream);
                 return;
             }
+            stopTracks(this.micStream);
             this.micStream = stream;
-            // Inject into the running mix. Without one (no audio when prepared), it is used on the next prepare().
+            // Inject into the running mix. Without one (before prepare()), it joins the next mix.
             if (this.audioContext && this.audioDestination) {
+                resumeAudio(this.audioContext);
                 this.audioContext.createMediaStreamSource(stream).connect(this.audioContext.createGain()).connect(this.audioDestination);
             }
             this.update({ micEnabled: true });

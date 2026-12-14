@@ -1,3 +1,5 @@
+import { startFrameTicker, type FrameTicker } from './frame-ticker.ts';
+
 export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export interface WatermarkOptions {
@@ -49,7 +51,7 @@ export class CanvasCompositor implements Compositor {
     private readonly video: HTMLVideoElement;
     private readonly webcamVideo: HTMLVideoElement;
     private webcamStream: MediaStream | null = null;
-    private animationFrameId: number | null = null;
+    private ticker: FrameTicker | null = null;
     private session = 0;
     private cancelPendingStart: (() => void) | null = null;
 
@@ -106,7 +108,8 @@ export class CanvasCompositor implements Compositor {
                 this.video.play().then(() => {
                     if (settled) return;
                     if (!isCurrent()) return onEnded();
-                    this.drawFrame();
+                    this.ticker?.stop();
+                    this.ticker = startFrameTicker(this.options.frameRate ?? 60, this.drawFrame);
                     finish();
                 }, (error: unknown) => finish(error instanceof Error ? error : new Error(String(error))));
             };
@@ -130,10 +133,8 @@ export class CanvasCompositor implements Compositor {
     stop(): void {
         this.session += 1;
         this.cancelPendingStart?.();
-        if (this.animationFrameId !== null) {
-            cancelAnimationFrame(this.animationFrameId);
-            this.animationFrameId = null;
-        }
+        this.ticker?.stop();
+        this.ticker = null;
         this.video.pause();
         this.video.srcObject = null;
         this.webcamVideo.pause();
@@ -173,7 +174,6 @@ export class CanvasCompositor implements Compositor {
             if (this.webcamStream && this.webcamVideo.readyState >= 2) this.drawWebcam();
             if (this.options.watermark) this.drawWatermark(this.options.watermark);
         }
-        this.animationFrameId = requestAnimationFrame(this.drawFrame);
     };
 
     private drawWebcam(): void {

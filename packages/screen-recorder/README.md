@@ -8,6 +8,7 @@ Screen recording for the browser, with the edge cases already handled.
 - MP4 when the browser can, WebM otherwise, and the file extension follows what the browser actually produced
 - Careful cleanup: cancelled pickers, the browser's "Stop sharing" button, permission prompts answered after the user moved on, and empty or interrupted recordings all end in a clear state and release the camera, microphone and screen
 - Framework-agnostic core, plus a React hook
+- Keeps recording while the recorder's own tab is in the background (frames are driven by a worker timer, not `requestAnimationFrame`)
 - No dependencies
 
 Extracted from the [1daytools screen recorder](https://www.1daytools.com), where these edge cases were found in production.

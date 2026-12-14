@@ -17,6 +17,8 @@ Initial release, extracted from the recording code of the [1daytools screen reco
 - Typed `ScreenRecorderError` codes for cancelled pickers, refused constraints, streams ended before recording, empty and interrupted recordings, and non-fatal microphone or camera failures.
 - Cleanup of all capture tracks when sharing is cancelled, stopped from the browser UI, or fails, including permission prompts answered after the user moved on.
 - Safari workaround that requests width only, avoiding a WebKit low-resolution fallback.
+- Frames are drawn from a worker timer (`startFrameTicker`), so recording keeps moving while the recorder's tab is in the background; falls back to timers when workers are blocked.
+- The recording always carries an audio track, so a microphone turned on mid-recording is captured; a suspended `AudioContext` is resumed to avoid silent audio.
 - React hook `useScreenRecorder` at `@enilv/screen-recorder/react`.
 - Tests that run in Node against fake media APIs.
 
