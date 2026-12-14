@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screen recorder demo</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    video { width: 100%; background: #111; border-radius: 8px; aspect-ratio: 16 / 9; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
+    button { padding: .5rem .9rem; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: default; }
+    #error { color: #b00020; min-height: 1.5em; }
+    #countdown { font-size: 2rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Screen recorder demo</h1>
+  <p>Pick a screen, see the preview, record with a 3-second countdown, then download.
+     Nothing leaves your browser.</p>
+
+  <div class="row">
+    <label><input type="checkbox" id="mic"> Microphone</label>
+    <label><input type="checkbox" id="cam"> Webcam overlay</label>
+    <select id="quality">
+      <option value="high">High</option>
+      <option value="medium" selected>Medium</option>
+      <option value="low">Low</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <button id="prepare">Choose screen</button>
+    <button id="start" disabled>Start</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="reset">Reset</button>
+    <span id="countdown"></span>
+    <span id="state"></span>
+  </div>
+
+  <p id="error" role="alert"></p>
+  <video id="preview" autoplay muted playsinline></video>
+  <p><a id="download" hidden>Download recording</a></p>
+
+  <script type="module">
+    // Build first (npm run build), then serve the package folder, e.g. `npx serve .`
+    // and open /examples/vanilla/. Screen capture needs https or localhost.
+    import { ScreenRecorder, isScreenRecordingSupported } from '../../dist/index.js';
+
+    const $ = id => document.getElementById(id);
+    const recorder = new ScreenRecorder({ compositor: { webcam: { position: 'bottom-right' } } });
+
+    const messages = {
+      unsupported: 'This browser cannot record the screen (try desktop Chrome, Edge, Firefox or Safari).',
+      cancelled: 'Screen selection was cancelled.',
+      overconstrained: 'The browser refused the requested quality. Click "Choose screen" again to retry with basic settings.',
+      ended: 'Screen sharing stopped before recording started.',
+      'capture-failed': 'Could not start the screen capture.',
+      empty: 'Nothing was recorded.',
+      'interrupted-empty': 'Recording was interrupted and nothing could be saved.',
+      'interrupted-partial': 'Recording was interrupted. The part captured so far is available below.',
+      'microphone-failed': 'Microphone unavailable. Recording continues without it.',
+      'camera-failed': 'Camera unavailable.',
+      busy: 'Already recording.',
+    };
+
+    let downloadUrl = null;
+    recorder.subscribe(() => {
+      const s = recorder.getSnapshot();
+      $('state').textContent = s.state;
+      $('error').textContent = s.error ? messages[s.error.code] ?? s.error.code : '';
+      $('preview').srcObject = s.previewStream;
+      $('start').disabled = s.state !== 'ready';
+      $('pause').disabled = s.state !== 'recording' && s.state !== 'paused';
+      $('pause').textContent = s.state === 'paused' ? 'Resume' : 'Pause';
+      $('stop').disabled = !['ready', 'recording', 'paused'].includes(s.state);
+      $('prepare').disabled = ['preparing', 'recording', 'paused', 'stopping'].includes(s.state);
+      $('cam').checked = !!s.webcamStream;
+      if (s.result && !downloadUrl) {
+        downloadUrl = URL.createObjectURL(s.result.blob);
+        Object.assign($('download'), { href: downloadUrl, download: `recording.${s.result.extension}`, hidden: false });
+        $('download').textContent = `Download recording (${s.result.extension}, ${(s.result.durationMs / 1000).toFixed(1)}s)`;
+      }
+    });
+
+    if (!isScreenRecordingSupported()) $('error').textContent = messages.unsupported;
+
+    $('cam').onchange = e => recorder.setWebcamEnabled(e.target.checked);
+    $('mic').onchange = e => { if (recorder.getSnapshot().state !== 'idle') recorder.setMicrophoneEnabled(e.target.checked); };
+
+    $('prepare').onclick = async () => {
+      if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; $('download').hidden = true; }
+      try {
+        await recorder.prepare({ quality: $('quality').value, microphone: $('mic').checked });
+      } catch { /* shown via the snapshot */ }
+    };
+
+    $('start').onclick = () => {
+      let n = 3;
+      $('start').disabled = true;
+      $('countdown').textContent = n;
+      const tick = setInterval(() => {
+        n -= 1;
+        $('countdown').textContent = n > 0 ? n : '';
+        if (n === 0) { clearInterval(tick); recorder.start(); }
+      }, 1000);
+    };
+
+    $('pause').onclick = () => recorder.getSnapshot().state === 'paused' ? recorder.resume() : recorder.pause();
+    $('stop').onclick = () => recorder.stop();
+    $('reset').onclick = () => recorder.reset();
+  </script>
+</body>
+</html>

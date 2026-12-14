@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "Browser screen recording with microphone and system audio mixing, webcam overlay, and careful handling of cancelled shares, ended streams and browser quirks. Framework-agnostic, with a React hook.",
   "license": "MIT",
+  "author": "enilv (https://github.com/enilv)",
+  "homepage": "https://github.com/enilv/screen-recorder/tree/main/packages/screen-recorder#readme",
+  "bugs": {
+    "url": "https://github.com/enilv/screen-recorder/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/enilv/screen-recorder.git",
+    "directory": "packages/screen-recorder"
+  },
+  "keywords": [
+    "screen-recorder",
+    "screen-recording",
+    "getDisplayMedia",
+    "MediaRecorder",
+    "webcam-overlay",
+    "react-hook",
+    "browser"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -18,28 +37,19 @@
     }
   },
   "files": [
+    "CHANGELOG.md",
     "dist",
     "README.md",
     "LICENSE"
   ],
-  "keywords": [
-    "screen-recorder",
-    "screen-recording",
-    "getDisplayMedia",
-    "MediaRecorder",
-    "webcam-overlay",
-    "react-hook",
-    "browser"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/enilv/screen-recorder.git",
-    "directory": "packages/screen-recorder"
-  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test test/*.test.mjs"
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "peerDependencies": {
     "react": ">=18"

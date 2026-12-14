@@ -63,6 +63,15 @@ function Recorder() {
 
 The hook never throws: errors are in `rec.error`. The object URL in `resultUrl` is revoked for you.
 
+## Demo
+
+A dependency-free demo lives in [`examples/vanilla`](examples/vanilla/index.html):
+
+```sh
+npm install && npm run build
+npx serve .   # then open http://localhost:3000/examples/vanilla/
+```
+
 ## API
 
 ### `new ScreenRecorder(options?)`
