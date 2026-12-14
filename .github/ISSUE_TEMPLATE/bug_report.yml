@@ -1,0 +1,91 @@
+name: Bug report
+description: Something does not work in the site or the package
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Recording behaviour differs between browsers and operating systems, so the version details below are required to reproduce the problem.
+        For security issues, do not use this form. See SECURITY.md.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where did it happen?
+      options:
+        - Website (1daytools.com)
+        - "@enilv/screen-recorder package"
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Edge
+        - Firefox
+        - Safari
+        - Other Chromium-based (Brave, Arc, Opera, ...)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser-version
+    attributes:
+      label: Browser version
+      description: Full version, for example 131.0.6778.86 (see chrome://version or About)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: macOS 15.1, Windows 11 23H2, Ubuntu 24.04, ...
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      description: Only if you use the npm package
+      placeholder: 0.1.0
+  - type: checkboxes
+    id: sources
+    attributes:
+      label: What was being recorded?
+      options:
+        - label: Entire screen
+        - label: A window
+        - label: A browser tab
+        - label: System or tab audio
+        - label: Microphone
+        - label: Webcam overlay
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Copy any errors from the browser DevTools console.
+      render: text

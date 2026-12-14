@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/enilv/screen-recorder/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: Package documentation
+    url: https://github.com/enilv/screen-recorder/tree/main/packages/screen-recorder#readme
+    about: API, error codes and browser support for @enilv/screen-recorder.

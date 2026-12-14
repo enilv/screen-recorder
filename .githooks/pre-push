@@ -1,12 +1,16 @@
 #!/bin/sh
 set -eu
 
-EXPECTED_NAME="enilv"
-EXPECTED_EMAIL="enilv@naver.com"
+# Optional author check, configured locally so no address lives in the repo:
+#   git config hooks.expectedName "<name>"
+#   git config hooks.expectedEmail "<email>"
+EXPECTED_NAME="$(git config hooks.expectedName || true)"
+EXPECTED_EMAIL="$(git config hooks.expectedEmail || true)"
 CURRENT_NAME="$(git config user.name || true)"
 CURRENT_EMAIL="$(git config user.email || true)"
 
-if [ "$CURRENT_NAME" != "$EXPECTED_NAME" ] || [ "$CURRENT_EMAIL" != "$EXPECTED_EMAIL" ]; then
+if { [ -n "$EXPECTED_NAME" ] && [ "$CURRENT_NAME" != "$EXPECTED_NAME" ]; } || \
+   { [ -n "$EXPECTED_EMAIL" ] && [ "$CURRENT_EMAIL" != "$EXPECTED_EMAIL" ]; }; then
   echo "[pre-push] git author mismatch"
   echo "  expected: $EXPECTED_NAME <$EXPECTED_EMAIL>"
   echo "  current : ${CURRENT_NAME:-<empty>} <${CURRENT_EMAIL:-<empty>}>

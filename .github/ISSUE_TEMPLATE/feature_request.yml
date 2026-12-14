@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest an improvement to the site or the package
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which part?
+      options:
+        - Website (1daytools.com)
+        - "@enilv/screen-recorder package"
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation and what is hard or impossible today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: For the package, an example of the API you would like is very helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: browsers
+    attributes:
+      label: Browser support notes
+      description: Does this depend on an API that is missing in some browsers?

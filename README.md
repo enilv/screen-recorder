@@ -1,0 +1,66 @@
+# screen-recorder
+
+A free, private screen recorder that runs entirely in the browser, and the open-source library behind it.
+
+- **Live site:** [1daytools screen recorder](https://www.1daytools.com/web-screen-recorder) (part of [1daytools.com](https://www.1daytools.com))
+- **Package:** [`@enilv/screen-recorder`](packages/screen-recorder/README.md), a framework-agnostic screen recording library with a React hook
+
+Recordings are captured, composed and saved in the browser. Nothing is uploaded.
+
+## The package
+
+`@enilv/screen-recorder` wraps `getDisplayMedia` and `MediaRecorder` and handles the parts that usually go wrong in production: cancelled screen pickers, the browser's "Stop sharing" button, late permission prompts, interrupted or empty recordings, and MP4/WebM container differences. It mixes system audio and microphone into one track and can overlay a webcam. It has no runtime dependencies.
+
+```ts
+import { ScreenRecorder } from '@enilv/screen-recorder';
+
+const recorder = new ScreenRecorder();
+if (await recorder.prepare({ microphone: true })) recorder.start(); // call from a click
+const result = await recorder.stop(); // { blob, mimeType, extension, ... }
+```
+
+See [packages/screen-recorder/README.md](packages/screen-recorder/README.md) for installation, the full API, error codes and browser support.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `packages/screen-recorder/` | The npm package: TypeScript source (`src/`), Node tests against fake media APIs (`test/`), README and changelog |
+| `src/` | The Next.js site: app routes (`app/`), UI components (`components/`), the recording hook (`hooks/`), canvas compositing (`utils/`), i18n setup (`i18n/`) and translations (`messages/` in en, ko, ja, zh) |
+| `tests/` | Tests for the site (`*.test.mjs`, run with Node) and browser checks (`*.browser.mjs`) |
+| `.githooks/` | Optional git hooks that run the type check before commit and push |
+
+## Running the site
+
+Requires Node.js 20 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+The site is served under a base path, so open <http://localhost:3000/web-screen-recorder>. Screen capture needs a secure context; `localhost` counts as one.
+
+Other scripts:
+
+```sh
+npm run lint    # TypeScript type check (tsc --noEmit)
+npm run build   # production build
+node --test tests/*.test.mjs   # site tests
+```
+
+## Running the package tests
+
+```sh
+cd packages/screen-recorder
+npm ci
+npm test        # builds with tsc, then runs node --test
+```
+
+## Contributing
+
+Bug reports, especially browser- and OS-specific ones, are very welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

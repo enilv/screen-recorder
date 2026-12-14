@@ -9,6 +9,23 @@ const hookSource = readFileSync(new URL('../src/hooks/useScreenRecorder.ts', imp
 const hookCode = ts.transpileModule(hookSource, { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS
 } }).outputText;
+// The hook builds on the extracted package; load its TypeScript source into the same sandbox.
+const packageDir = new URL('../packages/screen-recorder/src/', import.meta.url);
+function loadRecorderPackage(context) {
+    const modules = new Map();
+    const load = file => {
+        if (modules.has(file)) return modules.get(file).exports;
+        const module = { exports: {} };
+        modules.set(file, module);
+        const { outputText } = ts.transpileModule(readFileSync(new URL(file, packageDir), 'utf8'), { compilerOptions: {
+            target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS
+        } });
+        const factory = vm.runInContext(`(function (exports, require, module) {${outputText}\n})`, context);
+        factory(module.exports, name => load(name.replace(/^\.\//, '').replace(/\.js$/, '.ts')), module);
+        return module.exports;
+    };
+    return load('index.ts');
+}
 const start = app.match(/const handleStartRecording = async \(\) => \{([\s\S]+?)\n    \};/)?.[1];
 const countdownSection = app.split('// Countdown effect - when it hits 0, begin actual recording', 2)[1];
 const countdown = countdownSection?.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[countdown, beginRecording, previewStream\]\);/)?.[1];
@@ -66,6 +83,7 @@ function makeHost(locale, fault, getUserMedia = async () => assert.fail("unexpec
             if(name==='react') return react;
             if(name==='next-intl') return {useTranslations:()=>key=>Hero[key]};
             if(name.endsWith('CanvasProcessor')) return {CanvasProcessor:Canvas};
+            if(name.includes('packages/screen-recorder/src')) return loadRecorderPackage(context);
             assert.fail(`Unexpected import ${name}`);
         },
     };
