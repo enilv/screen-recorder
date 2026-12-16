@@ -726,7 +726,8 @@ export default function ScreenRecorderApp() {
                                     <button
                                         onClick={isPaused ? resumeRecording : pauseRecording}
                                         className="p-4 bg-white/10 hover:bg-white/20 rounded-full transition-all border border-white/5 hover:border-white/20 active:scale-95 group"
-                                        title={isPaused ? "Resume" : "Pause"}
+                                        title={isPaused ? t('resume_recording') : t('pause_recording')}
+                                        aria-label={isPaused ? t('resume_recording') : t('pause_recording')}
                                     >
                                         {isPaused ? <Play className="w-6 h-6 fill-white group-hover:scale-110 transition-transform" /> : <Pause className="w-6 h-6 fill-white group-hover:scale-110 transition-transform" />}
                                     </button>
@@ -734,14 +735,15 @@ export default function ScreenRecorderApp() {
                                     <button
                                         onClick={stopRecording}
                                         className="p-4 bg-red-500 hover:bg-red-400 rounded-full transition-all shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] active:scale-95 group"
-                                        title="Stop Recording"
+                                        title={t('stop_recording')}
+                                        aria-label={t('stop_recording')}
                                     >
                                         <Square className="w-6 h-6 fill-white group-hover:scale-110 transition-transform" />
                                     </button>
                                 </div>
                                 <div className="mt-4 text-slate-400 text-sm font-mono flex items-center gap-2">
                                     <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                                    {isPaused ? "Recording Paused" : "Recording in progress..."}
+                                    {isPaused ? t('recording_paused') : t('recording_in_progress')}
                                 </div>
                             </div>
                         )}
@@ -764,7 +766,7 @@ export default function ScreenRecorderApp() {
                                         className="flex items-center px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-indigo-50 transition-colors shadow-lg shadow-white/10"
                                     >
                                         <Download className="w-5 h-5 mr-2" />
-                                        Download Video
+                                        {t('download_video')}
                                     </a>
                                     <button
                                         ref={recordNewButtonRef}
@@ -772,7 +774,7 @@ export default function ScreenRecorderApp() {
                                         className="flex items-center px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-xl font-medium transition-colors border border-white/10"
                                     >
                                         <RotateCcw className="w-5 h-5 mr-2" />
-                                        Record New
+                                        {t('record_new')}
                                     </button>
                                 </div>
                                 {showDiscardDialog && (

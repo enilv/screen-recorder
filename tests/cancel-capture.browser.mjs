@@ -41,7 +41,7 @@ for (const [locale,width] of [['ko',320],['en',390],['ja',320],['zh',390]]) {
       await page.evaluate(data=>{
         window.fixture=data;
         window.requests=[];
-        Object.defineProperty(window,"localStorage",{value:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}});
+        Object.defineProperty(window,"localStorage",{value:{getItem:key=>key==='recorder_countdown_duration'?'10':null,setItem:()=>{},removeItem:()=>{}}});
         const failures=['NotAllowedError','OverconstrainedError','NotAllowedError'];
         Object.defineProperty(navigator,'mediaDevices',{value:{
           enumerateDevices:async()=>[],
@@ -100,14 +100,14 @@ for (const [locale,width] of [['ko',320],['en',390],['ja',320],['zh',390]]) {
   });
 }
 
-test('offline screen recording produces a video after stopping and allows starting over',async()=>{
-  const messages=JSON.parse(readFileSync(new URL('../src/messages/en.json',import.meta.url),'utf8'));
+for (const locale of ['en','ko','ja','zh']) test(`${locale}: offline recording can pause, stop and produce a downloadable video`,async()=>{
+  const messages=JSON.parse(readFileSync(new URL(`../src/messages/${locale}.json`,import.meta.url),'utf8'));
   const context=await browser.newContext({offline:true,viewport:{width:768,height:820}});
   try {
     const page=await context.newPage();
     await page.setContent('<div id="fixture"></div>');
-    await page.evaluate(messages=>{
-      window.fixture={locale:'en',messages};
+    await page.evaluate(({locale,messages})=>{
+      window.fixture={locale,messages};
       Object.defineProperty(window,'localStorage',{value:{
         getItem:key=>key==='recorder_countdown_duration'?'1':null,setItem:()=>{},removeItem:()=>{}
       }});
@@ -130,17 +130,24 @@ test('offline screen recording produces a video after stopping and allows starti
           return stream;
         }
       }});
-    },messages);
+    },{locale,messages});
     await page.addStyleTag({content:css});
     await page.addScriptTag({content:script});
     const start=page.getByRole('button',{name:messages.Hero.start_recording,exact:true});
     await start.click();
-    const stop=page.getByTitle('Stop Recording',{exact:true});
-    await stop.waitFor({timeout:6000});
+    const action=name=>page.getByRole('button',{name,exact:true});
+    const stop=action(messages.Hero.stop_recording);
+    await stop.waitFor({timeout:6500});
+    const recording=page.getByText(messages.Hero.recording_in_progress,{exact:true});
+    await recording.waitFor();
+    await action(messages.Hero.pause_recording).click();
+    await page.getByText(messages.Hero.recording_paused,{exact:true}).waitFor();
+    await action(messages.Hero.resume_recording).click();
+    await recording.waitFor();
     // Allow enough frames for the actual browser encoder, not a stub recorder.
     await page.waitForTimeout(400);
     await stop.click();
-    const saved=page.getByRole('link',{name:'Download Video',exact:true});
+    const saved=page.getByRole('link',{name:messages.Hero.download_video,exact:true});
     await saved.waitFor({timeout:5000});
     const file=await saved.evaluate(async link=>{
       const blob=await (await fetch(link.href)).blob();
@@ -150,7 +157,7 @@ test('offline screen recording produces a video after stopping and allows starti
     assert.match(file.type,/^video\/(mp4|webm)/);
     assert.ok(file.name.endsWith(file.type.includes('mp4')?'.mp4':'.webm'));
     assert.equal(await page.evaluate(()=>window.testTrack.readyState),'ended');
-    const recordNew=page.getByRole('button',{name:'Record New',exact:true});
+    const recordNew=page.getByRole('button',{name:messages.Hero.record_new,exact:true});
     const focused=locator=>locator.evaluate(el=>el===document.activeElement);
     await recordNew.press('Enter');
     const confirm=page.getByRole('alertdialog');

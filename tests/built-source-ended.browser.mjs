@@ -78,7 +78,7 @@ for (const settings of ['valid', 'blocked', 'malformed']) test(`built recorder f
       window.fixtureTrack.stop();
       window.fixtureTrack.dispatchEvent(new Event('ended'));
     });
-    const download = page.getByRole('link', { name: 'Download Video', exact: true });
+    const download = page.getByRole('link', { name: 'Download video', exact: true });
     await download.waitFor({ timeout: 6000 });
     const recorded = await download.evaluate(async link => {
       const blob = await (await fetch(link.href)).blob();
