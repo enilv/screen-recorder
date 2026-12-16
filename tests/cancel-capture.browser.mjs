@@ -26,7 +26,7 @@ before(async()=>{
   script=result.outputFiles[0].text;
   const from=fileURLToPath(new URL('../src/app/globals.css',import.meta.url));
   css=(await postcss([tailwind(fileURLToPath(new URL('../tailwind.config.ts',import.meta.url)))]).process(readFileSync(from,'utf8'),{from})).css;
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,channel:process.env.RECORDER_BROWSER_CHANNEL || undefined});
 });
 after(async()=>{await browser?.close();});
 
@@ -48,6 +48,7 @@ for (const [locale,width] of [['ko',320],['en',390],['ja',320],['zh',390]]) {
           getDisplayMedia:async options=>{
             window.requests.push(typeof options.video);
             const failure=failures.shift();
+            if (window.requests.length===1) await new Promise(resolve=>{window.finishFirstCapture=resolve;});
             if (failure) throw new DOMException('synthetic boundary',failure);
             const canvas=document.createElement('canvas');
             canvas.width=64; canvas.height=48;
@@ -64,13 +65,21 @@ for (const [locale,width] of [['ko',320],['en',390],['ja',320],['zh',390]]) {
       await page.addStyleTag({content:css});
       await page.addScriptTag({content:script});
       const start=page.getByRole('button',{name:messages.Hero.start_recording,exact:true});
-      await start.click();
-      await start.waitFor({timeout:3000});
+      await start.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(()=>typeof window.finishFirstCapture==='function');
+      const pending=page.locator('button[aria-busy="true"]');
+      assert.equal(await pending.getAttribute('aria-disabled'),'true');
+      assert.equal(await pending.evaluate(button=>button===document.activeElement),true);
+      await page.keyboard.press('Enter');
       assert.deepEqual(await page.evaluate(()=>window.requests),['object']);
+      await page.evaluate(()=>window.finishFirstCapture());
+      await start.waitFor({timeout:3000});
       const alert=page.getByRole('alert');
       assert.equal(await alert.textContent(),messages.Hero.capture_cancelled);
+      assert.equal(await start.evaluate(button=>button===document.activeElement),true);
 
-      await start.click();
+      await page.keyboard.press('Enter');
       await start.waitFor({timeout:3000});
       assert.equal(await alert.textContent(),messages.Hero.capture_basic_retry);
       assert.deepEqual(await page.evaluate(()=>window.requests),['object','object']);

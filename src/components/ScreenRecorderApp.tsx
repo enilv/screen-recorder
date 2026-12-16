@@ -603,10 +603,10 @@ export default function ScreenRecorderApp() {
 
                                 <button
                                     onClick={handleStartRecording}
-                                    disabled={isPreparing}
+                                    aria-disabled={isPreparing}
                                     aria-busy={isPreparing}
                                     aria-describedby="capture-scope-note"
-                                    className="disabled:opacity-60 disabled:cursor-wait group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all bg-indigo-600 rounded-full hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 focus:ring-offset-slate-900 shadow-lg shadow-indigo-600/30 active:scale-95"
+                                    className="aria-disabled:opacity-60 aria-disabled:cursor-wait group relative inline-flex items-center justify-center px-8 py-4 text-lg font-bold text-white transition-all bg-indigo-600 rounded-full hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-600 focus:ring-offset-slate-900 shadow-lg shadow-indigo-600/30 active:scale-95"
                                 >
                                     <span className="absolute inset-0 w-full h-full -mt-1 rounded-full opacity-40 bg-gradient-to-g from-indigo-500 via-indigo-600 to-indigo-700 animate-pulse"></span>
                                     <Play className="w-6 h-6 mr-2 fill-current" />
