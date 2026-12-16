@@ -5,19 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Screen recorder demo</title>
   <style>
-    body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    body { font: 15px/1.5 system-ui, sans-serif; color: #152336; background: #f3f6fa; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    main { background: white; border: 1px solid #dce4ef; border-radius: 14px; padding: clamp(1rem, 4vw, 2rem); }
+    h1 { margin: 0; letter-spacing: -.03em; }
+    p { margin: .65rem 0; }
     video { width: 100%; background: #111; border-radius: 8px; aspect-ratio: 16 / 9; }
     .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0; }
     button { padding: .5rem .9rem; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
     button:disabled { opacity: .4; cursor: default; }
-    #error { color: #b00020; min-height: 1.5em; }
+    #error { color: #b00020; }
+    #error:empty { display: none; }
+    #state { color: #46586d; }
+    #download { font-weight: 700; color: #244ca9; }
     #countdown { font-size: 2rem; font-weight: 700; }
   </style>
 </head>
 <body>
+<main>
   <h1>Screen recorder demo</h1>
-  <p>Pick a screen, see the preview, record with a 3-second countdown, then download.
-     Nothing leaves your browser.</p>
+  <p>Pick a screen, see the preview, record with a 3-second countdown, then play or download the result.
+     Nothing is uploaded.</p>
 
   <div class="row">
     <label><input type="checkbox" id="mic"> Microphone</label>
@@ -36,12 +43,13 @@
     <button id="stop" disabled>Stop</button>
     <button id="reset">Reset</button>
     <span id="countdown"></span>
-    <span id="state"></span>
+    <span id="state" role="status">idle</span>
   </div>
 
   <p id="error" role="alert"></p>
   <video id="preview" autoplay muted playsinline></video>
   <p><a id="download" hidden>Download recording</a></p>
+</main>
 
   <script type="module">
     // Build first (npm run build), then serve the package folder, e.g. `npx serve .`
@@ -66,11 +74,25 @@
     };
 
     let downloadUrl = null;
+    let countdownTimer = null;
+    function cancelCountdown() {
+      if (countdownTimer !== null) clearInterval(countdownTimer);
+      countdownTimer = null;
+      $('countdown').textContent = '';
+    }
     recorder.subscribe(() => {
       const s = recorder.getSnapshot();
-      $('state').textContent = s.state;
+      $('state').textContent = s.result ? 'Recording ready' : s.state;
       $('error').textContent = s.error ? messages[s.error.code] ?? s.error.code : '';
-      $('preview').srcObject = s.previewStream;
+      const preview = $('preview');
+      if (!s.result && downloadUrl) {
+        URL.revokeObjectURL(downloadUrl);
+        downloadUrl = null;
+        $('download').hidden = true;
+        preview.removeAttribute('src');
+        preview.controls = false;
+      }
+      if (preview.srcObject !== s.previewStream) preview.srcObject = s.previewStream;
       $('start').disabled = s.state !== 'ready';
       $('pause').disabled = s.state !== 'recording' && s.state !== 'paused';
       $('pause').textContent = s.state === 'paused' ? 'Resume' : 'Pause';
@@ -79,6 +101,10 @@
       $('cam').checked = !!s.webcamStream;
       if (s.result && !downloadUrl) {
         downloadUrl = URL.createObjectURL(s.result.blob);
+        preview.srcObject = null;
+        preview.src = downloadUrl;
+        preview.controls = true;
+        preview.autoplay = false;
         Object.assign($('download'), { href: downloadUrl, download: `recording.${s.result.extension}`, hidden: false });
         $('download').textContent = `Download recording (${s.result.extension}, ${(s.result.durationMs / 1000).toFixed(1)}s)`;
       }
@@ -90,7 +116,8 @@
     $('mic').onchange = e => { if (recorder.getSnapshot().state !== 'idle') recorder.setMicrophoneEnabled(e.target.checked); };
 
     $('prepare').onclick = async () => {
-      if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; $('download').hidden = true; }
+      cancelCountdown();
+      $('preview').autoplay = true;
       try {
         await recorder.prepare({ quality: $('quality').value, microphone: $('mic').checked });
       } catch { /* shown via the snapshot */ }
@@ -99,17 +126,18 @@
     $('start').onclick = () => {
       let n = 3;
       $('start').disabled = true;
+      cancelCountdown();
       $('countdown').textContent = n;
-      const tick = setInterval(() => {
+      countdownTimer = setInterval(() => {
         n -= 1;
         $('countdown').textContent = n > 0 ? n : '';
-        if (n === 0) { clearInterval(tick); recorder.start(); }
+        if (n === 0) { cancelCountdown(); recorder.start(); }
       }, 1000);
     };
 
     $('pause').onclick = () => recorder.getSnapshot().state === 'paused' ? recorder.resume() : recorder.pause();
-    $('stop').onclick = () => recorder.stop();
-    $('reset').onclick = () => recorder.reset();
+    $('stop').onclick = () => { cancelCountdown(); recorder.stop(); };
+    $('reset').onclick = () => { cancelCountdown(); recorder.reset(); };
   </script>
 </body>
 </html>

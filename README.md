@@ -21,6 +21,24 @@ const result = await recorder.stop(); // { blob, mimeType, extension, ... }
 
 See [packages/screen-recorder/README.md](packages/screen-recorder/README.md) for installation, the full API, error codes and browser support.
 
+## Try the minimal demo
+
+The [vanilla example](packages/screen-recorder/examples/vanilla/index.html) uses
+the core package without React or Next.js. Pick a screen, record, preview the
+result and reset. From the repository root:
+
+```sh
+cd packages/screen-recorder
+npm ci
+npm run build
+python3 -m http.server --bind 127.0.0.1 8080
+```
+
+Open <http://127.0.0.1:8080/examples/vanilla/> in a desktop browser.
+The screenshot shows a synthetic test recording, not a personal desktop.
+
+![Vanilla demo with an in-browser video preview and a download link](docs/vanilla-demo.png)
+
 ## Repository layout
 
 | Path | Contents |
