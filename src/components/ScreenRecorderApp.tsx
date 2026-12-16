@@ -111,6 +111,24 @@ export default function ScreenRecorderApp() {
     const [history, setHistory] = useState<RecordingSession[]>([]);
     const recordingUrlsRef = useRef<Set<string>>(new Set());
     const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+    const recordNewButtonRef = useRef<HTMLButtonElement>(null);
+    const keepVideoButtonRef = useRef<HTMLButtonElement>(null);
+    const startButtonRef = useRef<HTMLButtonElement>(null);
+    const nextDialogFocus = useRef<'record-new' | 'start' | null>(null);
+
+    useEffect(() => {
+        if (showDiscardDialog) {
+            keepVideoButtonRef.current?.focus();
+            return;
+        }
+        const target = nextDialogFocus.current === 'record-new'
+            ? recordNewButtonRef.current
+            : nextDialogFocus.current === 'start' ? startButtonRef.current : null;
+        if (target) {
+            nextDialogFocus.current = null;
+            target.focus();
+        }
+    }, [showDiscardDialog, mediaBlobUrl]);
 
     // The current result and history can share a URL. Release it only after both let go.
     useEffect(() => {
@@ -254,7 +272,13 @@ export default function ScreenRecorderApp() {
         setShowDiscardDialog(true);
     };
 
+    const keepCurrentVideo = () => {
+        nextDialogFocus.current = 'record-new';
+        setShowDiscardDialog(false);
+    };
+
     const confirmRecordNew = () => {
+        nextDialogFocus.current = 'start';
         setShowDiscardDialog(false);
         resetRecording();
     };
@@ -313,7 +337,7 @@ export default function ScreenRecorderApp() {
                     if (countdown !== null) cancelCountdown();
                     if (isRecording) stopRecording();
                     if (showPermissionHelp) setShowPermissionHelp(false);
-                    if (showDiscardDialog) setShowDiscardDialog(false);
+                    if (showDiscardDialog) keepCurrentVideo();
                     break;
             }
         };
@@ -602,6 +626,7 @@ export default function ScreenRecorderApp() {
                                 <div className="h-px w-32 bg-white/10 mx-auto mb-6 md:mb-10"></div>
 
                                 <button
+                                    ref={startButtonRef}
                                     onClick={handleStartRecording}
                                     aria-disabled={isPreparing}
                                     aria-busy={isPreparing}
@@ -742,6 +767,7 @@ export default function ScreenRecorderApp() {
                                         Download Video
                                     </a>
                                     <button
+                                        ref={recordNewButtonRef}
                                         onClick={handleRecordNewClick}
                                         className="flex items-center px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-xl font-medium transition-colors border border-white/10"
                                     >
@@ -750,10 +776,19 @@ export default function ScreenRecorderApp() {
                                     </button>
                                 </div>
                                 {showDiscardDialog && (
-                                    <div role="alertdialog" aria-label={recordNew.title} className="mt-5 w-full max-w-md rounded-xl border border-indigo-400/30 bg-slate-800 p-4 text-center">
+                                    <div
+                                        role="alertdialog"
+                                        aria-label={recordNew.title}
+                                        onKeyDown={event => {
+                                            if (event.key !== 'Escape') return;
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            keepCurrentVideo();
+                                        }}
+                                        className="mt-5 w-full max-w-md rounded-xl border border-indigo-400/30 bg-slate-800 p-4 text-center">
                                         <p className="mb-4 font-medium">{recordNew.title}</p>
                                         <div className="flex flex-wrap justify-center gap-3">
-                                            <button onClick={() => setShowDiscardDialog(false)} className="rounded-lg border border-white/20 px-4 py-2 text-sm">
+                                            <button ref={keepVideoButtonRef} onClick={keepCurrentVideo} className="rounded-lg border border-white/20 px-4 py-2 text-sm">
                                                 {recordNew.keep}
                                             </button>
                                             <button onClick={confirmRecordNew} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold hover:bg-indigo-500">
