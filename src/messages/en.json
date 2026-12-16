@@ -10,6 +10,7 @@
         "capture_failed": "Could not prepare screen recording. Select Start Recording to try again.",
         "capture_ended": "Screen sharing ended. Select a screen to record again.",
         "download_video": "Download video",
+        "recent_download_note": "This tab keeps a temporary copy. Check your browser’s downloads for saved files.",
         "capture_empty": "No video data was recorded, so no file was created. Select Start Recording to try again.",
         "capture_interrupted_partial": "Recording stopped unexpectedly. Check whether the partial video plays before downloading it.",
         "capture_interrupted_empty": "Recording stopped unexpectedly and no video could be saved. Select Start Recording to try again.",

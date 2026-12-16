@@ -814,7 +814,7 @@ export default function ScreenRecorderApp() {
                                             </a>
                                             <div className="text-[10px] text-slate-500 flex items-center gap-1">
                                                 <AlertTriangle className="w-3 h-3 text-yellow-500/50" />
-                                                Not saved to disk yet
+                                                {t('recent_download_note')}
                                             </div>
                                         </div>
                                     </div>
