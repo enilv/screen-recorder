@@ -116,11 +116,17 @@
     $('mic').onchange = e => { if (recorder.getSnapshot().state !== 'idle') recorder.setMicrophoneEnabled(e.target.checked); };
 
     $('prepare').onclick = async () => {
+      const choose = $('prepare');
+      const hadFocus = document.activeElement === choose;
       cancelCountdown();
       $('preview').autoplay = true;
       try {
         await recorder.prepare({ quality: $('quality').value, microphone: $('mic').checked });
-      } catch { /* shown via the snapshot */ }
+      } catch {
+        // Disabling the focused button while the picker is open can move focus
+        // to the page. Restore it for retry, but leave another control alone.
+        if (hadFocus && !choose.disabled && document.activeElement === document.body) choose.focus();
+      }
     };
 
     $('start').onclick = () => {

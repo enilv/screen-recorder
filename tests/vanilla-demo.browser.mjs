@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('../packages/screen-recorder/', import.meta.url));
 const origin = 'https://screen-recorder-demo.invalid';
 
-test('vanilla demo records, replays and resets without using real screen capture', { timeout: 35000 }, async () => {
+test('vanilla demo retries a cancelled share by keyboard, then records and replays a synthetic source', { timeout: 35000 }, async () => {
   const browser = await chromium.launch({ headless: true, channel: process.env.RECORDER_BROWSER_CHANNEL || undefined });
   try {
     const context = await browser.newContext({ offline: true, viewport: { width: 920, height: 880 }, reducedMotion: 'reduce' });
@@ -20,8 +20,14 @@ test('vanilla demo records, replays and resets without using real screen capture
       return route.fulfill({ path, contentType: path.endsWith('.js') ? 'text/javascript' : 'text/html' });
     });
     await context.addInitScript(() => {
+      window.syntheticDisplayRequests = 0;
       Object.defineProperty(navigator, 'mediaDevices', { value: {
         getDisplayMedia: async () => {
+          if (++window.syntheticDisplayRequests === 1) {
+            return new Promise((_, reject) => {
+              window.dismissSyntheticPicker = () => reject(new DOMException('Synthetic picker dismissal', 'NotAllowedError'));
+            });
+          }
           const canvas = document.createElement('canvas');
           canvas.width = 720;
           canvas.height = 405;
@@ -55,7 +61,24 @@ test('vanilla demo records, replays and resets without using real screen capture
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/examples/vanilla/index.html');
-    await page.getByRole('button', { name: 'Choose screen' }).click();
+    const choose = page.getByRole('button', { name: 'Choose screen' });
+    await page.keyboard.press('Tab'); // Microphone → webcam → quality → Choose screen.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    assert.equal(await choose.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => typeof window.dismissSyntheticPicker === 'function' &&
+      document.activeElement === document.body);
+    await page.evaluate(() => window.dismissSyntheticPicker());
+    await page.getByRole('alert').getByText('Screen selection was cancelled.').waitFor();
+    assert.equal(await choose.isEnabled(), true);
+    assert.equal(await choose.evaluate(el => el === document.activeElement), true, 'the failed picker keeps the retry reachable with Enter');
+    assert.equal(await page.evaluate(() => window.syntheticDisplayRequests), 1, 'no automatic retry');
+    await page.keyboard.press('Enter');
+    await page.getByRole('status').getByText('ready', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.syntheticDisplayRequests), 2);
+    assert.equal(await page.getByRole('alert').count(), 0);
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.getByRole('status').getByText('recording', { exact: true }).waitFor();
     await page.waitForTimeout(550); // Wait for real encoder frames in this synthetic stream.
