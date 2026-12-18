@@ -25,7 +25,8 @@ See [packages/screen-recorder/README.md](packages/screen-recorder/README.md) for
 
 The [vanilla example](packages/screen-recorder/examples/vanilla/index.html) uses
 the core package without React or Next.js. Pick a screen, record, preview the
-result and reset. From the repository root:
+result and download it. The preview is temporary: download it before resetting or
+closing the tab. From the repository root:
 
 ```sh
 cd packages/screen-recorder
@@ -35,7 +36,11 @@ python3 -m http.server --bind 127.0.0.1 8080
 ```
 
 Open <http://127.0.0.1:8080/examples/vanilla/> in a desktop browser.
-The screenshot shows a synthetic test recording, not a personal desktop.
+To try it without sharing anything private, keep **Microphone** and **Webcam
+overlay** off and choose a blank browser tab or a test window. **Start**,
+wait through the countdown, **Stop**, then play the preview and download the file.
+
+The screenshot uses a synthetic test recording, not a personal desktop.
 
 ![Vanilla demo with an in-browser video preview and a download link](docs/vanilla-demo.png)
 
@@ -73,6 +78,22 @@ node --test tests/*.test.mjs   # site tests
 cd packages/screen-recorder
 npm ci
 npm test        # builds with tsc, then runs node --test
+```
+
+## Verify the demo in a browser
+
+The browser check runs the vanilla page in Chromium, feeds it a generated
+video stream instead of capturing the desktop, and checks that the playback and
+download work. It checks the file's container signature and confirms that reset
+removes the preview and download link. The operating system's screen picker and
+Safari are not covered by this check.
+
+From the repository root, after building the package as above:
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node --test tests/vanilla-demo.browser.mjs
 ```
 
 ## Contributing
