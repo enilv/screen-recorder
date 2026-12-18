@@ -17,6 +17,7 @@
     #error:empty { display: none; }
     #state { color: #46586d; }
     #download { font-weight: 700; color: #244ca9; }
+    #save-note { color: #46586d; font-size: .875rem; }
     #countdown { font-size: 2rem; font-weight: 700; }
   </style>
 </head>
@@ -48,7 +49,10 @@
 
   <p id="error" role="alert"></p>
   <video id="preview" autoplay muted playsinline></video>
-  <p><a id="download" hidden>Download recording</a></p>
+  <div id="recording-result" hidden>
+    <p><a id="download" aria-describedby="save-note">Download recording</a></p>
+    <p id="save-note">Download the file before resetting or closing this page.</p>
+  </div>
 </main>
 
   <script type="module">
@@ -88,7 +92,9 @@
       if (!s.result && downloadUrl) {
         URL.revokeObjectURL(downloadUrl);
         downloadUrl = null;
-        $('download').hidden = true;
+        $('recording-result').hidden = true;
+        $('download').removeAttribute('href');
+        $('download').removeAttribute('download');
         preview.removeAttribute('src');
         preview.controls = false;
       }
@@ -105,7 +111,8 @@
         preview.src = downloadUrl;
         preview.controls = true;
         preview.autoplay = false;
-        Object.assign($('download'), { href: downloadUrl, download: `recording.${s.result.extension}`, hidden: false });
+        Object.assign($('download'), { href: downloadUrl, download: `recording.${s.result.extension}` });
+        $('recording-result').hidden = false;
         $('download').textContent = `Download recording (${s.result.extension}, ${(s.result.durationMs / 1000).toFixed(1)}s)`;
       }
     });
@@ -116,11 +123,17 @@
     $('mic').onchange = e => { if (recorder.getSnapshot().state !== 'idle') recorder.setMicrophoneEnabled(e.target.checked); };
 
     $('prepare').onclick = async () => {
+      const choose = $('prepare');
+      const hadFocus = document.activeElement === choose;
       cancelCountdown();
       $('preview').autoplay = true;
       try {
         await recorder.prepare({ quality: $('quality').value, microphone: $('mic').checked });
-      } catch { /* shown via the snapshot */ }
+      } catch {
+        // Disabling the focused button while the picker is open can move focus
+        // to the page. Restore it for retry, but leave another control alone.
+        if (hadFocus && !choose.disabled && document.activeElement === document.body) choose.focus();
+      }
     };
 
     $('start').onclick = () => {
